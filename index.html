@@ -6,172 +6,214 @@
 <title>우리 플래너</title>
 <meta name="claude:search" content="두 사람이 함께 쓰는 공유 플래너. 각자 일정과 같이 하는 일정을 올리고, 오늘 대시보드, 월간 캘린더, 우리 일정, 할 일, 결혼 준비 탭으로 확인한다. 결혼 탭에는 체크리스트, 예산, 업체 후보 비교, 하객 명단, 자료 모음이 있다. 카테고리와 사람별 색을 직접 고를 수 있는 깔끔한 일정 앱 같은 모습. 커플 캘린더, 공유 다이어리, 가족 일정표와 비슷하다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=IBM+Plex+Sans+KR:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#12141c);--soft:light-dark(#f3f4f8,#1b1e29);--line:light-dark(#e2e4ec,#2b2f3d);
---ink:light-dark(#171a26,#eef0f6);--mute:light-dark(#5d6275,#9ca1b4);
---band:#171a26;--bandink:#f4f5fa;
---j:#2f5bea;--h:#e5476d;--b:#0e9a7f;
---jt:color-mix(in srgb,var(--j) 13%,var(--bg));--ht:color-mix(in srgb,var(--h) 13%,var(--bg));--bt:color-mix(in srgb,var(--b) 13%,var(--bg))}
+--bg:light-dark(#eef0e8,#161b17);--card:light-dark(#f8f9f4,#1f2620);--band:light-dark(#dfe7dc,#233026);--line:light-dark(#e1e5d8,#2e3a30);
+--ink:light-dark(#26302a,#e8ede6);--mute:light-dark(#6f7a70,#9fab9f);--acc:light-dark(#4f6b57,#8fb59a);--acc2:#4f6b57;
+--side:#2f3a32;--sidetx:#cdd8cf;
+--j:#5b7fd6;--h:#d9718a;--b:#4f8a6a;
+--jt:color-mix(in srgb,var(--j) 14%,var(--card));--ht:color-mix(in srgb,var(--h) 14%,var(--card));--bt:color-mix(in srgb,var(--b) 14%,var(--card));
+--f:"Gowun Dodum","IBM Plex Sans KR","Noto Sans KR",system-ui,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Gothic A1","Noto Sans KR",sans-serif;margin:0;line-height:1.1}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f);overflow-x:clip}
+h1,h2,h3,h4{font-family:var(--f);margin:0;line-height:1.15;font-weight:700}
+p{margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--j);outline-offset:2px}
-.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.wrap{max-width:1180px;margin:0 auto}
 
-header{background:var(--band);color:var(--bandink)}
-.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:14px}
-.top h1{font-size:22px;font-weight:800;margin-right:auto}
-.me{display:flex;align-items:center;gap:6px;font-size:14px}
-.me button{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid #ffffff40;background:transparent;color:inherit}
-.me button[aria-pressed=true]{background:#fff;color:#171a26;font-weight:700}
-nav{display:flex;gap:4px;overflow-x:auto}
-nav a{flex:none;color:#c9ccda;text-decoration:none;padding:12px 16px;border-bottom:3px solid transparent;font-weight:500}
-nav a[aria-current=page]{color:#fff;border-color:#fff;font-weight:700}
+/* ---- layout: sidebar (desktop) / top bar + bottom tabs (phone) ---- */
+header{background:var(--side);color:var(--sidetx)}
+.top{display:flex;align-items:center;gap:8px;padding:12px 16px}
+.top h1{font-size:19px;color:#fff;margin-right:auto}
+.me{display:flex;gap:6px}
+.me button{width:38px;height:38px;border-radius:50%;border:2px solid transparent;color:#fff;font-weight:700;font-size:13px;opacity:.55}
+#me-justin{background:var(--j)}#me-heeju{background:var(--h)}
+.me button[aria-pressed=true]{opacity:1;border-color:#fff}
+.gear{min-height:38px;min-width:38px;border-radius:19px;border:1px solid #ffffff33;background:transparent;color:inherit;font-size:17px}
+.acct{font-size:13px;padding:0 12px}
+nav{display:flex}
+nav a{color:var(--sidetx);text-decoration:none;font-size:15px}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink);font-weight:700}
+@media(min-width:900px){
+  body{display:grid;grid-template-columns:200px minmax(0,1fr)}
+  header{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:22px 12px}
+  .top{flex-direction:column;align-items:flex-start;padding:0 8px 18px;gap:14px}
+  .top h1{margin:0;font-size:19px}
+  .tools{display:flex;gap:6px;flex-wrap:wrap}
+  nav{flex-direction:column;gap:4px;order:2}
+  nav a{padding:11px 14px;border-radius:12px}
+  nav a:not([aria-current]):hover{background:#ffffff14}
+  .top{order:1}
+}
+@media(max-width:899px){
+  .tools{display:flex;gap:6px}
+  nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);justify-content:space-around;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+  nav a{color:var(--mute);padding:10px 8px;border-radius:12px;font-size:14px;flex:1;text-align:center}
+  nav a[aria-current=page]{background:var(--band)}
+  body{padding-bottom:72px}
+}
 #status{font-size:13px;padding:8px 16px;background:var(--ht);color:var(--ink);text-align:center}
 #status:empty{display:none}
-
-main{padding-block:32px 64px}
+#app{min-width:0}
+main{padding:28px 26px 64px}
+@media(max-width:600px){main{padding:20px 16px 40px}}
 section[data-view]{display:none}section[data-view].on{display:block}
+
+/* ---- common ---- */
 .head{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:18px}
-.head h2{font-size:clamp(30px,5vw,46px);font-weight:800;margin-right:auto}
-.head p{margin:6px 0 0;color:var(--mute)}
-.btn{min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);font-weight:700}
-.ghost{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
-.card{background:var(--soft);border-radius:16px;padding:18px}
-.card h3{font-size:18px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.card h3 a{font:500 14px "Noto Sans KR";color:var(--mute)}
+.head h2{font-size:clamp(28px,4.4vw,40px);margin-right:auto}
+.head p{margin-top:6px;color:var(--mute)}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--acc2);color:#fff;font-weight:700}
+.ghost{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.card{background:var(--card);border-radius:22px;padding:18px;box-shadow:0 10px 28px -26px #0008}
+.card h3{font-size:17px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--acc)}
+.card h3 a{font-size:14px;color:var(--mute);font-weight:400}
 .empty{color:var(--mute);font-size:14px;margin:6px 0}
 .sample{font-size:13px;color:var(--mute);margin-top:28px}
-
-/* person tags */
-.tag{display:inline-block;font-size:13px;font-weight:700;padding:1px 9px;border-radius:20px;color:#fff;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 9px;border-radius:20px;color:#fff;white-space:nowrap;background:var(--c)}
 .justin{--c:var(--j);--t:var(--jt)}.heeju{--c:var(--h);--t:var(--ht)}.both{--c:var(--b);--t:var(--bt)}
-.tag{background:var(--c)}
 
-/* today */
-.now{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:14px}
-.lane{border-radius:16px;padding:16px;background:var(--t);border-top:6px solid var(--c);min-height:260px}
-.lane h3{font-size:20px;margin-bottom:10px;color:var(--c)}
-.ev{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid color-mix(in srgb,var(--c) 25%,transparent);cursor:pointer;background:none;border-left:0;border-right:0;border-bottom:0;width:100%;text-align:left}
+/* event rows (lists) */
+.ev{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;width:100%;text-align:left;cursor:pointer;color:inherit}
 .ev:first-of-type{border-top:0}
 .ev time{font-weight:700;font-variant-numeric:tabular-nums;color:var(--c)}
 .ev b{display:block;font-weight:700}
 .ev small{color:var(--mute);font-size:13px}
-.ev.past{opacity:.45}
+.ev.past{opacity:.5}
 .ev.live b::after{content:"지금";margin-left:6px;font-size:12px;background:var(--c);color:#fff;padding:0 7px;border-radius:10px}
-.grid2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.hero{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
-.date{font:800 clamp(36px,7vw,52px)/1.05 "Gothic A1",sans-serif}
-.next{flex:1 1 280px;border-radius:14px;padding:12px 16px;background:var(--soft)}
-.next small{color:var(--mute)}
 
-/* lists */
+/* ---- today ---- */
+.today .band{background:var(--band);margin:-28px -26px 0;padding:28px 26px 66px;display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
+@media(max-width:600px){.today .band{margin:-20px -16px 0;padding:20px 16px 60px}}
+.band p{color:var(--acc)}
+.band h2{font-size:clamp(28px,4.2vw,40px);margin-top:2px}
+.wk{display:flex;gap:5px;margin-top:14px;flex-wrap:wrap}
+.wk button{width:44px;text-align:center;border-radius:13px;padding:5px 0;font-size:11px;color:var(--acc);background:color-mix(in srgb,var(--card) 70%,transparent);border:0}
+.wk b{display:block;font-size:16px;color:var(--ink)}
+.wk .on{background:var(--acc2);color:#d7e3d9}.wk .on b{color:#fff}
+.wk .has::after{content:"";display:block;width:5px;height:5px;border-radius:50%;background:currentColor;margin:2px auto 0;opacity:.6}
+.next{background:var(--card);border-radius:22px;padding:16px 20px;min-width:min(260px,100%);box-shadow:0 14px 30px -20px #0007}
+.next small{color:var(--acc);font-size:13px}.next b{display:block;font-size:22px;margin:2px 0}
+.tbody{margin-top:-42px;display:grid;gap:16px}
+.now{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.lane{background:var(--card);border-radius:22px;padding:16px;min-height:180px;box-shadow:0 10px 28px -26px #0008}
+.lane h3{display:flex;align-items:center;gap:8px;font-size:17px;margin-bottom:12px}
+.lane h3::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
+.lane .ev{background:var(--c);color:#fff;border-radius:14px;padding:10px 12px;margin-bottom:8px;grid-template-columns:44px minmax(0,1fr);gap:8px;border:0}
+.lane .ev time{color:#fff;opacity:.9;font-size:13px;padding-top:2px}
+.lane .ev small,.lane .ev small .cat{color:#ffffffd9;border-color:#ffffff66}
+.lane .ev.live b::after{background:#fff;color:var(--c)}
+.lane .tag{display:none}
+@media(max-width:600px){.next{flex:1 1 100%}}
+.row2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px}
+.dd{background:var(--acc2);color:#f2f5ef;border-radius:22px;padding:18px 20px;display:flex;justify-content:space-between;align-items:end;gap:10px;text-decoration:none;min-height:130px}
+.dd b{font-size:clamp(34px,5vw,46px);line-height:1}
+.dd small{opacity:.85}
+@media(max-width:860px){.now,.row2{grid-template-columns:minmax(0,1fr)}.lane{min-height:0}}
+
+/* ---- lists ---- */
 .row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
 .row .grow{flex:1}
-.row input[type=checkbox]{width:22px;height:22px;accent-color:var(--b);flex:none}
+.row input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc2);flex:none}
 .row.done .grow{text-decoration:line-through;color:var(--mute)}
 .x{border:0;background:none;color:var(--mute);min-width:36px;min-height:36px;border-radius:8px;font-size:18px}
 .x:hover{background:var(--line)}
 .add{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.add input,.add select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px}
-.add input[type=text],.add textarea{flex:1 1 200px}
+.add input,.add select{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:16px}
+.add input[type=text]{flex:1 1 200px}
 
-/* calendar */
+/* ---- calendar ---- */
 .filters{display:flex;gap:6px;flex-wrap:wrap}
-.filters button{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--bg)}
-.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.filters button{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--card)}
+.filters button[aria-pressed=true]{background:var(--acc2);color:#fff;border-color:var(--acc2)}
+.filters .cb{min-height:34px;font-size:14px}
 .month{display:flex;align-items:center;gap:8px;margin-bottom:12px}
 .month h3{font-size:22px;min-width:8em;text-align:center}
-.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
-.cal div.dow{font-size:13px;color:var(--mute);padding:6px;text-align:center;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
-.day{min-height:96px;padding:6px;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg);text-align:left;display:flex;flex-direction:column;gap:3px;overflow:hidden}
-.day.out{color:var(--mute);background:var(--soft)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--card);border-radius:22px;overflow:hidden;box-shadow:0 10px 28px -26px #0008}
+.cal div.dow{font-size:13px;color:var(--mute);padding:8px;text-align:center;border-bottom:1px solid var(--line)}
+.day{min-height:96px;padding:6px;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:none;text-align:left;display:flex;flex-direction:column;gap:3px;overflow:hidden}
+.day:nth-child(7n){border-right:0}
+.day.out{color:var(--mute);background:color-mix(in srgb,var(--bg) 60%,transparent)}
 .day .n{font-weight:700;font-size:14px}
-.day.today .n{background:var(--ink);color:var(--bg);border-radius:12px;padding:0 7px;align-self:flex-start}
-.day.sel{outline:3px solid var(--j);outline-offset:-3px}
-.chip{font-size:12px;line-height:1.5;padding:0 5px;border-radius:5px;background:var(--t);color:var(--ink);border-left:3px solid var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day.today .n{background:var(--acc2);color:#fff;border-radius:12px;padding:0 7px;align-self:flex-start}
+.day.sel{box-shadow:inset 0 0 0 3px var(--acc)}
+.chip{font-size:12px;line-height:1.6;padding:0 6px;border-radius:6px;background:var(--c);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .more{font-size:12px;color:var(--mute)}
-@media(max-width:700px){.chip{font-size:0;height:6px;padding:0;border-left:0;background:var(--c)}.day{min-height:62px}.more{display:none}}
+@media(max-width:700px){.chip{font-size:0;height:6px;padding:0}.day{min-height:62px}.more{display:none}}
 .daylist{margin-top:16px}
 
-/* together */
+/* ---- together ---- */
 .free{display:flex;gap:8px;flex-wrap:wrap}
 .free span{padding:8px 14px;border-radius:12px;background:var(--bt);font-weight:700;color:var(--b)}
 .dgroup h4{margin:14px 0 4px;font-size:15px;color:var(--mute)}
 
-
-/* categories: neutral so person colours stay clear */
-.cat{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:0 8px;border-radius:6px;border:1px solid var(--line);color:var(--ink);white-space:nowrap}
+/* ---- categories ---- */
+.cat{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:0 8px;border-radius:6px;border:1px solid var(--line);white-space:nowrap}
 .dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
 .cats{display:flex;gap:6px;flex-wrap:wrap}
-.cats button{flex:1 1 70px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-.cats button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.filters .cb{min-height:34px;font-size:14px;border-style:dashed}
-/* dialog */
-dialog{border:0;border-radius:18px;padding:0;width:min(520px,94vw);background:var(--bg);color:var(--ink)}
+.cats button{flex:1 1 70px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.cats button[aria-pressed=true]{background:var(--acc2);color:#fff;border-color:var(--acc2)}
+
+/* ---- settings ---- */
+.srow{display:flex;gap:8px;align-items:center}
+.srow input[type=text]{flex:1}
+input[type=color]{width:52px;height:44px;padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--bg);flex:none}
+.pcol{display:grid;gap:6px}.pcol b{font-size:15px}
+#set-form{max-height:86vh;overflow:auto}
+
+/* ---- dialog ---- */
+dialog{border:0;border-radius:22px;padding:0;width:min(520px,94vw);background:var(--card);color:var(--ink)}
 dialog::backdrop{background:#0008}
 form.ed{padding:22px;display:grid;gap:14px}
 form.ed h3{font-size:22px}
 label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
-form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:16px}
+form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg);font-size:16px}
 .two{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
-.seg button{flex:1;min-height:44px;border-radius:10px;border:2px solid var(--c);background:var(--bg);font-weight:700;color:var(--c)}
+.seg button{flex:1;min-height:44px;border-radius:12px;border:2px solid var(--c);background:var(--card);font-weight:700;color:var(--c)}
 .seg button[aria-pressed=true]{background:var(--c);color:#fff}
 .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .del{margin-right:auto;color:var(--h);border-color:var(--h)}
 
-/* settings */
-.acct{font-size:14px;padding:0 14px}
-#login{position:fixed;inset:0;background:var(--band);color:var(--bandink);display:grid;place-items:center;z-index:50;padding:16px}
+/* ---- login ---- */
+#login{position:fixed;inset:0;background:var(--side);color:#e9efe9;display:grid;place-items:center;z-index:50;padding:16px}
 #login[hidden]{display:none}
 #login div{max-width:420px;text-align:center;display:grid;gap:14px}
-#login h2{font-size:clamp(32px,6vw,44px)}
-#login .btn{background:#fff;color:#171a26}
-#login-msg{color:#ffb3c4;min-height:1.5em}
-.gear{min-height:40px;min-width:40px;border-radius:20px;border:1px solid #ffffff40;background:transparent;color:inherit;font-size:18px}
-.srow{display:flex;gap:8px;align-items:center}
-.srow input[type=text]{flex:1}
-input[type=color]{width:52px;height:44px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--bg);flex:none}
-.swatches{display:flex;gap:6px;flex-wrap:wrap}
-.swatches button{width:30px;height:30px;border-radius:50%;border:2px solid var(--bg);box-shadow:0 0 0 1px var(--line)}
-.pcol{display:grid;gap:6px}
-.pcol b{font-size:15px}
-#set-form{max-height:86vh;overflow:auto}
+#login h2{font-size:clamp(32px,6vw,44px);color:#fff}
+#login .btn{background:#fff;color:var(--side)}
+#login-msg{color:#ffc2cf;min-height:1.5em}
 
-/* wedding */
+/* ---- wedding ---- */
 .wdate{min-width:180px}
-.wdate input{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px}
+.wdate input{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card);font-size:16px}
 .wsum{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px}
-.wsum>div{background:var(--bt);border-radius:16px;padding:16px 20px;display:grid;gap:2px;flex:1 1 220px}
-.wsum b{font:800 clamp(30px,5vw,42px)/1.05 "Gothic A1",sans-serif;color:var(--b)}
+.wsum>div{background:var(--band);border-radius:22px;padding:16px 20px;display:grid;gap:2px;flex:1 1 220px}
+.wsum b{font-size:clamp(30px,5vw,42px);line-height:1.05;color:var(--acc)}
 .wsum small{color:var(--mute)}
-.bar{height:10px;border-radius:5px;background:var(--bg);overflow:hidden;margin-top:6px}
-.bar i{display:block;height:100%;background:var(--b)}
+.bar{height:10px;border-radius:5px;background:var(--card);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--acc2)}
 .wsub{margin-bottom:14px}
 .wgroup{margin-bottom:12px}
 .wnums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
-.wnums div{background:var(--soft);border-radius:14px;padding:12px 16px;display:grid}
+.wnums div{background:var(--card);border-radius:16px;padding:12px 16px;display:grid}
 .wnums small{color:var(--mute);font-size:13px}.wnums b{font-size:24px}.wnums .over{color:var(--h)}
 .wtable{width:100%;border-collapse:collapse}.wtable th,.wtable td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
 .wfield{font-size:18px;margin:18px 0 8px}
 .wcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
-.wcard{background:var(--soft);border-radius:14px;padding:14px;display:grid;gap:6px;border:2px solid transparent}
+.wcard{background:var(--card);border-radius:18px;padding:14px;display:grid;gap:6px;border:2px solid transparent}
 .wcard.chosen{border-color:var(--b)}
-.wcard p{margin:0;font-size:14px}.wcard a{color:var(--j);font-size:14px}
+.wcard p{font-size:14px}.wcard a{color:var(--j);font-size:14px}
 .wtop{display:flex;justify-content:space-between;gap:8px}
-.stars{color:#e0a100}.stars span{color:var(--line)}
+.stars{color:#d99a00}.stars span{color:var(--line)}
 .wcard .acts{justify-content:space-between;align-items:center}
-
-@media(max-width:860px){.now,.grid2{grid-template-columns:minmax(0,1fr)}.lane{min-height:0}}
-@media(prefers-reduced-motion:no-preference){.day,.ev,.btn{transition:background .15s}}
+.stack{}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.day,.ev,.btn,nav a{transition:background .15s}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -183,34 +225,42 @@ input[type=color]{width:52px;height:44px;padding:3px;border:1px solid var(--line
   <p id="login-msg"></p>
 </div></div>
 <header>
-  <div class="wrap top">
+  <div class="top">
     <h1>우리 플래너</h1>
-    <div class="me" role="group" aria-label="나는 누구">나는
-      <button id="me-justin" data-me="justin" aria-pressed="false">Justin</button>
-      <button id="me-heeju" data-me="heeju" aria-pressed="false">희주</button>
+    <div class="tools">
+      <div class="me" role="group" aria-label="나는 누구">
+        <button id="me-justin" data-me="justin" aria-pressed="false" aria-label="나는 Justin">J</button>
+        <button id="me-heeju" data-me="heeju" aria-pressed="false" aria-label="나는 희주">희</button>
+      </div>
+      <button class="gear" id="open-set" aria-label="색깔과 카테고리 설정">⚙</button>
+      <button class="gear acct" id="acct" hidden>로그아웃</button>
     </div>
-    <button class="gear acct" id="acct" hidden>로그아웃</button>
-    <button class="gear" id="open-set" aria-label="색깔과 카테고리 설정">⚙</button>
   </div>
-  <nav class="wrap" aria-label="탭">
+  <nav aria-label="탭">
     <a href="#today">오늘</a><a href="#calendar">캘린더</a><a href="#together">우리</a><a href="#todo">할 일</a><a href="#wedding">결혼</a>
   </nav>
 </header>
+<div id="app">
 <div id="status"></div>
 
-<main class="wrap">
+<main>
   <!-- 1. 오늘 -->
-  <section data-view="today">
-    <div class="hero">
-      <div><div class="date" id="t-date"></div><p class="empty" id="t-sub" style="margin:4px 0 0"></p></div>
+  <section data-view="today" class="today">
+    <div class="band">
+      <div><p id="t-sub"></p><h2 id="t-hello"></h2><div class="wk" id="t-strip"></div></div>
       <div class="next" id="t-next"></div>
-      <button class="btn" data-add>+ 일정 추가</button>
     </div>
-    <div class="now" id="t-lanes"></div>
-    <div class="grid2">
-      <div class="card"><h3>오늘 할 일 <a href="#todo">전체 보기</a></h3><div id="t-todo"></div></div>
-      <div class="card"><h3>이번 주 우리 일정 <a href="#together">전체 보기</a></h3><div id="t-week"></div></div>
-      <div class="card"><h3>내일 일정 <a href="#calendar">캘린더</a></h3><div id="t-tmr"></div></div>
+    <div class="tbody">
+      <div class="now" id="t-lanes"></div>
+      <div class="row2">
+        <div class="card"><h3>오늘 할 일 <a href="#todo">전체 보기</a></h3><div id="t-todo"></div></div>
+        <a class="dd" id="t-dd" href="#wedding"></a>
+      </div>
+      <div class="row2">
+        <div class="card"><h3>이번 주 우리 일정 <a href="#together">전체 보기</a></h3><div id="t-week"></div></div>
+        <div class="card"><h3>내일 일정 <a href="#calendar">캘린더</a></h3><div id="t-tmr"></div></div>
+      </div>
+      <div><button class="btn" data-add>+ 일정 추가</button></div>
     </div>
   </section>
 
@@ -258,6 +308,7 @@ input[type=color]{width:52px;height:44px;padding:3px;border:1px solid var(--line
 
   <p class="sample" id="sample-note"></p>
 </main>
+</div>
 
 <dialog id="dlg">
   <form class="ed" id="e-form" method="dialog">
@@ -319,7 +370,7 @@ const ls={get(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch{retur
 const W=window.Wedding;
 const COLS=['events','todos',...(W?W.cols:[])];
 const S={};COLS.forEach(c=>S[c]=[]);
-const DEF={colors:{justin:'#2f5bea',heeju:'#e5476d',both:'#0e9a7f'},
+const DEF={colors:{justin:'#5b7fd6',heeju:'#d9718a',both:'#4f8a6a'},
   cats:[{id:'work',name:'Work',color:'#4a6cf7'},{id:'family',name:'Family',color:'#f08c2e'},{id:'church',name:'Church',color:'#8a5cd6'},{id:'us',name:'Us',color:'#0e9a7f'},{id:'wedding',name:'Wedding',color:'#d94f8a'},{id:'etc',name:'기타',color:'#8a8f9e'}],
   weddingDate:''};
 const HEX=/^#[0-9a-f]{6}$/i,hex=(c,f)=>HEX.test(c||'')?c:f;
@@ -362,18 +413,28 @@ const filterBtns=(cur,attr)=>['all','justin','heeju','both'].map(k=>`<button dat
 
 /* ---- views ---- */
 function renderToday(){
-  const d=new Date(),t=ymd(d),n=nowHM();
-  $('t-date').textContent=(d.getMonth()+1)+'월 '+d.getDate()+'일 '+DOW[d.getDay()]+'요일';
+  const d=new Date(),t=ymd(d),n=nowHM(),hr=d.getHours();
   const todays=evOn(t);
-  $('t-sub').textContent=`오늘 일정 ${todays.length}개 · ${NAMES[me]}로 보는 중`;
+  $('t-sub').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${DOW[d.getDay()]}요일 · 일정 ${todays.length}개`;
+  $('t-hello').textContent=(hr<12?'좋은 아침이에요, ':hr<18?'좋은 오후예요, ':'좋은 저녁이에요, ')+NAMES[me];
+  const mon=new Date(d.getFullYear(),d.getMonth(),d.getDate()-((d.getDay()+6)%7));
+  $('t-strip').innerHTML=[0,1,2,3,4,5,6].map(i=>{const x=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i),k=ymd(x);
+    return `<button class="${k===t?'on':''}${evOn(k).length?' has':''}" data-strip="${k}" aria-label="${label(k)} 캘린더로">${DOW[x.getDay()]}<b>${x.getDate()}</b></button>`}).join('');
   const next=todays.find(e=>(e.start||'99')>n);
-  $('t-next').innerHTML=next?`<small>다음 일정</small><div><b>${esc(next.start)} ${esc(next.title)}</b> <span class="tag ${next.owner}">${NAMES[next.owner]}</span></div>`:'<small>다음 일정</small><div>오늘 남은 일정이 없어요</div>';
+  if(next){const [h,m]=next.start.split(':').map(Number),mins=h*60+m-(d.getHours()*60+d.getMinutes());
+    const left=mins>=60?Math.floor(mins/60)+'시간 뒤':mins+'분 뒤';
+    $('t-next').innerHTML=`<small>다음 일정 · ${left}</small><b>${esc(next.start)} ${esc(next.title)}</b><small>${NAMES[next.owner]||''}${catOf(next.cat)?' · '+esc(catOf(next.cat).name):''}</small>`;
+  }else $('t-next').innerHTML='<small>다음 일정</small><b>오늘 남은 일정 없음</b><small>편하게 쉬어요</small>';
   $('t-lanes').innerHTML=['justin','both','heeju'].map(o=>{
     const list=evOn(t,o);
     return `<div class="lane ${o}"><h3>${NAMES[o]}</h3>${list.map(e=>evRow(e)).join('')||'<p class="empty">일정 없음</p>'}</div>`;
   }).join('');
   const td=S.todos.filter(x=>!x.done&&(!x.due||x.due<=t)&&(x.owner===me||x.owner==='both'));
   $('t-todo').innerHTML=td.map(todoRow).join('')||'<p class="empty">오늘 할 일이 없어요</p>';
+  const wd=SET.weddingDate;
+  if(wd){const diff=Math.round((parse(wd)-parse(t))/864e5);
+    $('t-dd').innerHTML=`<div><small>결혼식까지</small><br><small>${esc(label(wd))}</small></div><b>${diff>0?'D-'+diff:diff===0?'D-day':'D+'+(-diff)}</b>`;
+  }else $('t-dd').innerHTML='<div><small>결혼식까지</small><br><small>날짜를 정하면 D-day가 떠요</small></div><b>D-?</b>';
   const wk=ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()+7));
   const both=S.events.filter(e=>e.owner==='both'&&e.date>=t&&e.date<=wk).sort(byTime);
   $('t-week').innerHTML=both.map(e=>evRow(e,true)).join('')||'<p class="empty">이번 주 우리 일정이 없어요</p>';
@@ -465,6 +526,7 @@ document.addEventListener('click',ev=>{
   const add=t.closest('[data-add]');if(add)return openEv(null,{owner:add.dataset.add||undefined,date:add.dataset.date});
   const e=t.closest('[data-ev]');if(e)return openEv(S.events.find(x=>x.id===e.dataset.ev));
   if(t.closest('[data-wgo]')){location.hash='wedding';return}
+  const st=t.closest('[data-strip]');if(st){selDay=st.dataset.strip;const d=parse(selDay);calMonth=new Date(d.getFullYear(),d.getMonth(),1);location.hash='calendar';return renderCal()}
   const day=t.closest('[data-day]');if(day){selDay=day.dataset.day;const d=parse(selDay);if(d.getMonth()!==calMonth.getMonth()){calMonth=new Date(d.getFullYear(),d.getMonth(),1)}return renderCal()}
   const mb=t.closest('[data-me]');if(mb){me=mb.dataset.me;ls.set('planner.me',me);return render()}
   if(t.closest('[data-cat]')){catF=t.closest('[data-cat]').dataset.cat;return renderCal()}
