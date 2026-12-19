@@ -5,18 +5,6 @@ window.Wedding = (() => {
   const SUBS = [['items', '준비 항목'], ['timeline', '당일 타임라인'], ['check', '체크리스트'], ['vendors', '후보 비교'], ['budget', '예산'], ['guests', '하객'], ['notes', '자료']];
   const PARTS = [['ceremony', '결혼식', '본식에 필요한 것'], ['reception', '피로연', '파티 · 식사 · 진행'], ['shoot', '스냅 · 웨딩촬영', '사진 · 비디오']];
   const IST = { todo: '미정', look: '알아보는 중', done: '결정' };
-  const SEED_ITEMS = {};
-  const SEED_VENDORS = [];
-  function seed() {
-    P.saveSettings({ wSeed: 1 });
-    const has = new Set([...P.S.witems, ...P.S.wvendors].map(x => x.id));
-    Object.entries(SEED_ITEMS).forEach(([part, l]) => l.forEach(([text, q = '', note = ''], i) => {
-      const id = `hj-${part}-${i}`; if (!has.has(id)) P.save('witems', { id, part, text, q, note, status: 'todo', owner: 'both', order: i, by: 'heeju', at: Date.now() });
-    }));
-    SEED_VENDORS.forEach(([field, name, price, note, link], i) => {
-      const id = 'hj-v' + i; if (!has.has(id)) P.save('wvendors', { id, field, name, price: String(price), note, link, rating: '', by: 'heeju', at: Date.now() });
-    });
-  }
   const PERIODS = ['12개월 전', '9개월 전', '6개월 전', '3개월 전', '1개월 전', '1주 전', '당일 · 이후'];
   const FIELDS = ['장소', '사진·영상', '드레스', '베일', '드레스·정장', '꽃·데코', '음식·케이크', '헤어·메이크업', '반지', '청첩장', '음악', '기타'];
   const STATUS = { wait: '미정', yes: '참석', no: '불참' };
@@ -95,7 +83,7 @@ window.Wedding = (() => {
         <div class="seg dseg">${Object.entries(DST).map(([k, n]) => `<button type="button" class="ds-${k}" data-dstat="${P.esc(id)}:${k}" aria-pressed="${(d.status || 'todo') === k}">${n}</button>`).join('')}</div>
         <div class="drow"><label>담당<select data-dset="${P.esc(id)}:owner">${Object.entries(P.NAMES).map(([k, n]) => `<option value="${k}" ${(d.owner || 'both') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
           <label>결정 기한 (선택)<input type="date" data-dset="${P.esc(id)}:due" value="${P.esc(d.due || '')}"></label></div>
-        <label>확정 내용<input data-dset="${P.esc(id)}:memo" value="${P.esc(d.memo || '')}" placeholder="예: 장소, 5/15 오후 4시"></label>
+        <label>확정 내용<input data-dset="${P.esc(id)}:memo" value="${P.esc(d.memo || '')}" placeholder="예: 5/15 오후 4시 상담"></label>
         <div class="dtools"><button class="ghost" data-dmove="${P.esc(id)}:-1" ${i <= 0 ? 'disabled' : ''}>↑ 앞으로</button><button class="ghost" data-dmove="${P.esc(id)}:1" ${i >= l.length - 1 ? 'disabled' : ''}>↓ 뒤로</button>
           <button class="ghost" data-dhide="${P.esc(id)}">${d.hidden ? '다시 보이기' : '숨기기'}</button></div>
       </div>
@@ -509,7 +497,6 @@ window.Wedding = (() => {
 
   function render(p) {
     P = p; root = document.getElementById('w-root'); if (!root) return;
-    if (P.ready?.() && !P.SET.wSeed) seed();
     if (P.ready?.() && !P.SET.decSeed) seedDecs();
     const body = decOpen ? decDetail(decOpen) : '';
     root.innerHTML = head() + (body ? body : (sub === 'guests' || sub === 'timeline' ? '' : decFilter()) + ({ items, timeline, check, budget, vendors, guests, notes }[sub])());
