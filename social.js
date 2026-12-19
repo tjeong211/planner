@@ -64,7 +64,7 @@ window.Social = (() => {
     const l = comments(t);
     return `<div class="social" data-thread-of="${P.esc(t)}">${bar(t)}
       <div class="clist">${l.map(item).join('') || '<p class="empty">아직 댓글이 없어요</p>'}</div>
-      <form class="cform" data-cnew="${P.esc(t)}"><textarea name="text" rows="2" placeholder="${P.NAMES[P.me()]}(으)로 댓글 남기기" aria-label="댓글" required></textarea>
+      <form class="cform" data-cnew="${P.esc(t)}"><textarea name="text" rows="2" placeholder="${P.NAMES[P.me()]}(으)로 댓글 남기기 (Enter 보내기 · Shift+Enter 줄바꿈)" aria-label="댓글" required></textarea>
         <div class="cbtns"><button class="btn">보내기</button></div></form></div>`;
   }
 
@@ -136,9 +136,10 @@ window.Social = (() => {
       if (nw) P.save('comments', { id: P.uid(), target: nw, ...tparts(nw), text, by: P.me(), email: P.email(), at: Date.now() });
       else { const c = P.S.comments.find(x => x.id === up); if (c && mine(c)) P.save('comments', { ...c, text, editedAt: Date.now() }); editing.delete(up); }
     });
-    // 입력 중 Ctrl/Cmd+Enter 로 보내기
+    // Enter = 보내기, Shift+Enter = 줄바꿈 (한글 조합 중 Enter는 무시)
     document.addEventListener('keydown', e => {
-      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && e.target.matches('.cform textarea')) e.target.form.requestSubmit();
+      if (e.key !== 'Enter' || e.shiftKey || e.isComposing || e.keyCode === 229 || !e.target.matches('.cform textarea')) return;
+      e.preventDefault(); e.target.form.requestSubmit();
     });
   }
 
