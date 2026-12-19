@@ -10,6 +10,7 @@ const connect = a => window.plannerConnect?.(a);
 if (!firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith('PASTE')) {
   connect(null);
 } else {
+  window.plannerWaiting?.();
   start().catch(err => {
     console.error(err);
     window.plannerStatus?.('Firebase에 연결하지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.');
@@ -25,13 +26,21 @@ async function start() {
   ]);
   const app = initializeApp(firebaseConfig);
   const auth = A.getAuth(app);
-  const fs = F.initializeFirestore(app, { localCache: F.persistentLocalCache() });
+  let fs;
+  try { fs = F.initializeFirestore(app, { localCache: F.persistentLocalCache() }); }
+  catch { fs = F.getFirestore(app); }
 
   const gate = document.getElementById('login');
   const acct = document.getElementById('acct');
+  // 팝업이 막히는 환경(홈 화면 앱 등)에서는 페이지 이동 방식으로 로그인
+  const provider = new A.GoogleAuthProvider();
+  A.getRedirectResult(auth).catch(e => { document.getElementById('login-msg').textContent = '로그인하지 못했어요: ' + e.code; });
   document.getElementById('login-btn').onclick = () =>
-    A.signInWithPopup(auth, new A.GoogleAuthProvider()).catch(e => {
-      document.getElementById('login-msg').textContent = '로그인하지 못했어요: ' + e.code;
+    A.signInWithPopup(auth, provider).catch(e => {
+      if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported'].includes(e.code))
+        return A.signInWithRedirect(auth, provider);
+      if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request')
+        document.getElementById('login-msg').textContent = '로그인하지 못했어요: ' + e.code;
     });
   acct.onclick = () => A.signOut(auth).then(() => location.reload());
 

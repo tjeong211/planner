@@ -539,7 +539,7 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
       <label class="ck"><input type="checkbox" id="set-hol-school"> 학교 일정</label></div></div>
     <div><label style="margin-bottom:6px">학교 일정 (방학·휴교일 등, 끝나는 날은 비워도 돼요)</label><div id="set-school" style="display:grid;gap:8px"></div>
       <button type="button" class="ghost" id="set-addschool" style="margin-top:8px">+ 학교 일정 추가</button>
-      <p class="empty" style="margin-top:6px">학교 공식 2026-27 학사일정으로 채워 뒀어요. 연방 공휴일(재향군인의 날, MLK 데이 등)은 미국 공휴일에 이미 나와요.</p></div>
+      <p class="empty" style="margin-top:6px">학교 공식 2026-27 학사일정으로 채워 뒀어요. Early Release는 단축수업(12:15/12:30 하교)인 날이에요. 연방 공휴일은 미국 공휴일에 이미 나와요.</p></div>
     <div><label style="margin-bottom:6px">카테고리 (이름과 색)</label><div id="set-cats" style="display:grid;gap:8px"></div>
       <button type="button" class="ghost" id="set-addcat" style="margin-top:8px">+ 카테고리 추가</button></div>
     <p class="empty">카테고리를 지워도 이미 만든 일정은 남아요(라벨만 안 보여요).</p>
@@ -583,14 +583,17 @@ const PRESETS=[
 ];
 const THEME_KEYS=[['side','메뉴'],['stx','메뉴 글자'],['bg','배경'],['band','위쪽 띠'],['card','카드'],['ink','글자'],['acc','포인트'],['acctx','포인트 위 글자']];
 const themeOf=p=>({id:p.id,side:p.side,stx:p.stx,bg:p.bg,band:p.band,card:p.card,ink:p.ink,acc:p.acc,acctx:p.acctx,dark:!!p.dark});
-// 학교 일정 처음 값: 학교 공식 2026-27 학사일정(TK-8) 기준. 설정에서 고칠 수 있음.
-const SCHOOL_DEF=[['교사 준비일','2026-08-12',''],['첫 등교','2026-08-13',''],['교사 연수 (조기하교)','2026-08-19',''],['교사 연수 (조기하교)','2026-09-02',''],['Back to School Night (MS · 1:30 조기하교)','2026-09-09',''],['Back to School Night (ES · 1:15 조기하교)','2026-09-10',''],['교사 연수 (조기하교)','2026-09-23',''],['교사 연수 (조기하교)','2026-10-07',''],['학부모 상담 (단축수업)','2026-10-14','2026-10-16'],['교사 연수 (조기하교)','2026-10-21',''],['교사 연수 (조기하교)','2026-11-04',''],['1학기 종료 (단축수업)','2026-11-06',''],['추수감사절 방학','2026-11-23','2026-11-27'],['교사 연수 (조기하교)','2026-12-02',''],['교사 연수 (조기하교)','2026-12-16',''],['겨울방학','2026-12-18','2027-01-01'],['교사 연수 (조기하교)','2027-01-06',''],['교사 연수 (조기하교)','2027-01-20',''],['학부모 상담 (단축수업)','2027-02-02','2027-02-04'],['링컨 데이 (휴교)','2027-02-08',''],['교사 연수 (조기하교)','2027-02-10',''],['교사 연수 (조기하교)','2027-02-24',''],['2학기 종료 (단축수업)','2027-03-01',''],['Open House (MS · 5–7pm)','2027-03-10',''],['교사 연수 (조기하교)','2027-03-24',''],['세자르 차베스 데이 (휴교)','2027-03-25','2027-03-26'],['봄방학','2027-03-29','2027-04-02'],['Open House (ES · 5–7pm)','2027-04-07',''],['교사 연수 (조기하교)','2027-04-21',''],['교사 연수 (조기하교)','2027-05-12',''],['교사 연수 (조기하교)','2027-05-26',''],['학년말 행사 준비 (단축수업)','2027-05-28',''],['마지막 등교 · 진급식 (단축수업)','2027-06-04','']].map(([name,start,end],i)=>({id:'s'+i,name,start,end}));
-const DEF={wx:{name:'Los Angeles',lat:34.05,lon:-118.24,unit:'f'},days:[],hol:{us:true,school:true},school:SCHOOL_DEF,colors:{justin:'#4f74c8',heeju:'#d0607a',both:'#5d8f6e'},theme:themeOf(PRESETS[0]),
+// 학교 일정 처음 값: 학교 공식 2026-27 학사일정(TK-8) 기준. Early Release = 단축수업(12:15/12:30 하교)인 날만.
+// SCHOOL_VER를 올리면 저장된 학교 일정이 이 목록으로 새로 바뀜.
+const SCHOOL_VER=2;
+const SCHOOL_DEF=[['Staff Prep Day','2026-08-12',''],['First Day of School','2026-08-13',''],['Back to School Night (MS)','2026-09-09',''],['Back to School Night (ES)','2026-09-10',''],['Parent-Teacher Conferences · Early Release','2026-10-14','2026-10-16'],['End of Trimester 1 · Early Release','2026-11-06',''],['Thanksgiving Break','2026-11-23','2026-11-27'],['Winter Break','2026-12-18','2027-01-01'],['Parent-Teacher Conferences · Early Release','2027-02-02','2027-02-04'],['Lincoln Day (No School)','2027-02-08',''],['End of Trimester 2 · Early Release','2027-03-01',''],['Open House (MS)','2027-03-10',''],['Cesar Chavez Day (No School)','2027-03-25','2027-03-26'],['Spring Break','2027-03-29','2027-04-02'],['Open House (ES)','2027-04-07',''],['End-of-Year Prep · Early Release','2027-05-28',''],['Last Day of School · Promotion · Early Release','2027-06-04','']].map(([name,start,end],i)=>({id:'s'+i,name,start,end}));
+const DEF={schoolVer:SCHOOL_VER,wx:{name:'Los Angeles',lat:34.05,lon:-118.24,unit:'f'},days:[],hol:{us:true,school:true},school:SCHOOL_DEF,colors:{justin:'#4f74c8',heeju:'#d0607a',both:'#5d8f6e'},theme:themeOf(PRESETS[0]),
   cats:[{id:'work',name:'Work',color:'#4a6cf7'},{id:'family',name:'Family',color:'#f08c2e'},{id:'church',name:'Church',color:'#8a5cd6'},{id:'us',name:'Us',color:'#0e9a7f'},{id:'wedding',name:'Wedding',color:'#d94f8a'},{id:'etc',name:'기타',color:'#8a8f9e'}],
   weddingDate:''};
 const HEX=/^#[0-9a-f]{6}$/i,hex=(c,f)=>HEX.test(c||'')?c:f;
 // 예전 설정(테마 없음)은 새 기본 테마와 사람 색으로 시작
-const merge=d=>{d=d||{};const o={...structuredClone(DEF),...d};if(!d.theme){o.theme=structuredClone(DEF.theme);o.colors=structuredClone(DEF.colors)}return o};
+const merge=d=>{d=d||{};const o={...structuredClone(DEF),...d};if(!d.theme){o.theme=structuredClone(DEF.theme);o.colors=structuredClone(DEF.colors)}
+  if((d.schoolVer||0)<SCHOOL_VER){o.school=structuredClone(SCHOOL_DEF);o.schoolVer=SCHOOL_VER}return o};
 let SET=merge(ls.get('planner.settings',null));
 const PALETTE=['#2f5bea','#4a6cf7','#0ea5e9','#0e9a7f','#4caf50','#e0a100','#f08c2e','#e5476d','#d94f8a','#8a5cd6','#6b4f3a','#8a8f9e'];
 function applyColors(colors=SET.colors,theme=SET.theme){const r=document.documentElement.style;
@@ -606,11 +609,11 @@ calMonth.setDate(1);
 /* ---- storage: shared db, or this-device fallback ---- */
 const save=(col,item)=>{
   if(db) return db.doc(col+'/'+item.id).set(item).catch(()=>status('저장하지 못했어요. 다시 시도해 주세요.'));
-  const i=S[col].findIndex(x=>x.id===item.id);i<0?S[col].push(item):S[col][i]=item;ls.set('planner.'+col,S[col]);render();
+  const i=S[col].findIndex(x=>x.id===item.id);i<0?S[col].push(item):S[col][i]=item;ls.set('planner.'+col,S[col]);ls.set('planner.unsynced',true);render();
 };
 const remove=(col,id)=>{
   if(db) return db.doc(col+'/'+id).delete().catch(()=>status('삭제하지 못했어요.'));
-  S[col]=S[col].filter(x=>x.id!==id);ls.set('planner.'+col,S[col]);render();
+  S[col]=S[col].filter(x=>x.id!==id);ls.set('planner.'+col,S[col]);ls.set('planner.unsynced',true);render();
 };
 function status(t){$('status').textContent=t}
 
@@ -1014,22 +1017,31 @@ $('set-form').addEventListener('submit',ev=>{ev.preventDefault();
 applyColors();
 route();render();
 setInterval(renderToday,60000);
-const timer=setTimeout(()=>{if(!db&&!started)fallback()},15000);
-let started=false;
+// Firebase가 로그인 화면을 띄우는 중이면 기다림(예전엔 15초 뒤 이 기기 저장 모드로 넘어가 버렸음)
+let started=false,fbAlive=false;
+const timer=setTimeout(()=>{if(!db&&!started&&!fbAlive)fallback()},15000);
+window.plannerWaiting=()=>{fbAlive=true;clearTimeout(timer)};
 window.plannerStatus=status;
 function fallback(){
   started=true;
   COLS.forEach(c=>S[c]=ls.get('planner.'+c,[]));
-  status('초안 모드: Firebase 설정 전이라 이 기기(브라우저)에만 저장돼요.');render();
+  if(!fbAlive)status('초안 모드: Firebase 설정 전이라 이 기기(브라우저)에만 저장돼요.');render();
 }
 window.plannerConnect=a=>{
-  if(started)return;
   clearTimeout(timer);
-  if(!a)return fallback();
+  if(!a){if(!started)fallback();return}
+  if(db)return;
   started=true;db=a;status('');
-  COLS.forEach(col=>db.collection(col).onSnapshot(s=>{
-    S[col]=s.docs.map(d=>({...d.data(),id:d.id}));render();
-  },e=>{if(e?.code!=='permission-denied')status('데이터를 불러오지 못했어요. 새로고침해 주세요.')}));
+  const unsynced=ls.get('planner.unsynced',false);
+  COLS.forEach(col=>{let first=true;db.collection(col).onSnapshot(s=>{
+    S[col]=s.docs.map(d=>({...d.data(),id:d.id}));
+    // 연결 전에 이 기기에만 저장된 항목은 처음 한 번 공유 저장소로 올림
+    if(first){first=false;if(unsynced){const ids=new Set(S[col].map(x=>x.id));
+      ls.get('planner.'+col,[]).filter(x=>x&&x.id&&!ids.has(x.id)).forEach(x=>db.doc(col+'/'+x.id).set(x).catch(()=>{}));}
+      try{localStorage.removeItem('planner.'+col)}catch{}}
+    render();
+  },e=>{if(e?.code!=='permission-denied')status('데이터를 불러오지 못했어요. 새로고침해 주세요.')})});
+  ls.set('planner.unsynced',false);
   db.doc('settings/main').onSnapshot(s=>{if(s.exists){SET=merge(s.data());ls.set('planner.settings',SET);applyColors();render()}},()=>{});
 };
 }
