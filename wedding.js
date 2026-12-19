@@ -123,7 +123,7 @@ window.Wedding = (() => {
     const wd = P.SET.weddingDate;
     let dd = '날짜 미정';
     if (wd) { const diff = Math.round((P.parse(wd) - P.parse(P.ymd(new Date()))) / 864e5); dd = diff > 0 ? 'D-' + diff : diff === 0 ? 'D-day' : 'D+' + (-diff); }
-    return `<div class="head"><div><h2>결혼 준비</h2><p>스몰웨딩, 하나부터 열까지 같이 찾아보고 정하기</p></div>
+    return `<div class="head"><div><h2>Wedding</h2><p>스몰웨딩, 하나부터 열까지 같이 찾아보고 정하기</p></div>
       <label class="wdate">결혼식 날짜<input type="date" id="w-date" value="${P.esc(wd || '')}"></label></div>
       <div class="wsum">
         <div><b>${dd}</b><small>${wd ? P.esc(P.label(wd)) : '날짜를 정하면 D-day가 떠요'}</small></div>
@@ -163,7 +163,7 @@ window.Wedding = (() => {
         <span class="wdue${x.due && !x.done && x.due < P.ymd(new Date()) ? ' late' : ''}">${x.due && !manual(x) ? '<small>자동</small>' : ''}<input type="date" data-wdue="${P.esc(x.id)}" value="${P.esc(x.due || '')}" aria-label="${P.esc(x.text)} 마감일"></span>
         ${decPick('wtasks', x)}<span class="tag ${P.esc(x.owner)}">${P.NAMES[x.owner] || ''}</span>
         <button class="x" data-wdel="wtasks:${P.esc(x.id)}" aria-label="삭제">×</button></div>`).join('')}</div>`).join('')
-      + `<div class="card">${addTask()}<p class="empty">${P.SET.weddingDate ? '마감일은 결혼식 날짜 기준으로 자동으로 정해져요("자동"). 직접 고친 날짜는 결혼식 날짜를 바꿔도 그대로예요. 지우면 다시 자동으로 돌아가요.' : '결혼식 날짜를 정하면 시점별 마감일이 자동으로 채워져요.'} 마감일이 있는 항목은 캘린더와 Home에 💍로 보여요.</p></div>`;
+      + `<div class="card">${addTask()}<p class="empty">${P.SET.weddingDate ? '마감일은 결혼식 날짜 기준으로 자동으로 정해져요("자동"). 직접 고친 날짜는 결혼식 날짜를 바꿔도 그대로예요. 지우면 다시 자동으로 돌아가요.' : '결혼식 날짜를 정하면 시점별 마감일이 자동으로 채워져요.'} 마감일이 있는 항목은 Calendar와 Home에 💍로 보여요.</p></div>`;
   }
   const addTask = () => `<form class="add" data-wform="wtasks">
     <input type="text" name="text" placeholder="할 일 추가" aria-label="할 일" required>
@@ -250,7 +250,7 @@ window.Wedding = (() => {
       + `<div class="card" style="margin-bottom:12px"><h3>예산 항목 추가</h3><form class="add" data-wform="wbudget"><input type="text" name="item" placeholder="항목 (예: 장소 대관)" aria-label="항목" required>${decField()}
         <input type="text" inputmode="decimal" name="plan" placeholder="계획 금액 $" aria-label="계획 금액"><button class="btn">추가</button></form></div>`
       + (l.map(bcard).join('') || '<p class="empty">항목을 추가해 보세요 (예: 장소, 사진, 음식)</p>')
-      + `<p class="empty">지급 예정일은 캘린더와 Home에 💸로 보여요.</p>`;
+      + `<p class="empty">지급 예정일은 Calendar와 Home에 💸로 보여요.</p>`;
   }
   // 캘린더용: 지급 예정
   const payDues = () => (P ? P.S.wbudget : []).flatMap(x => pays(x).filter(y => y.date).map(y => ({ id: x.id + ':' + y.id, date: y.date, paid: !!y.paid,

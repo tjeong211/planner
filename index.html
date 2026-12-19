@@ -177,9 +177,9 @@ body:has(section[data-view=wedding].on) .fab,body:has(section[data-view=todo].on
 .row .grow{flex:1}
 .row input[type=checkbox]{flex:none}
 .row.done .grow{text-decoration:line-through;text-decoration-thickness:1.5px;color:var(--mute)}
-.row input[type=checkbox]{appearance:none;width:22px;height:22px;border:2px solid var(--line);border-radius:7px;display:grid;place-items:center;cursor:pointer;background:var(--card);margin:0}
-.row input[type=checkbox]:checked{background:var(--acc2);border-color:var(--acc2)}
-.row input[type=checkbox]:checked::after{content:"";width:6px;height:11px;border:solid var(--acctx);border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+:is(.row,.bpay) input[type=checkbox]{appearance:none;width:22px;height:22px;border:2px solid var(--line);border-radius:7px;display:grid;place-items:center;cursor:pointer;background:var(--card);margin:0}
+:is(.row,.bpay) input[type=checkbox]:checked{background:var(--acc2);border-color:var(--acc2)}
+:is(.row,.bpay) input[type=checkbox]:checked::after{content:"";width:6px;height:11px;border:solid var(--acctx);border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
 .prog{font-size:13px;color:var(--mute);font-weight:500}
 .tadd{display:flex;gap:6px;margin-top:10px}
 .tadd input{flex:1;min-height:42px;border:1px dashed var(--line);border-radius:12px;padding:0 12px;background:transparent;font-size:16px}
@@ -275,10 +275,16 @@ p.thint{margin-top:-8px;font-size:13px;border:0;padding:0;text-align:left}
 .day.sel{box-shadow:inset 0 0 0 3px var(--acc)}
 .chip{font-size:12px;line-height:1.6;padding:0 6px;border-radius:6px;background:color-mix(in srgb,var(--c) 10%,var(--card));color:color-mix(in srgb,var(--c) 70%,var(--ink));border:1px solid color-mix(in srgb,var(--c) 45%,transparent);border-left:3px solid var(--c);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .more{font-size:12px;color:var(--mute)}
+.dtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tog{min-height:44px;font-size:14px}.tog[aria-pressed=true]{background:var(--acc);color:var(--acctx);border-color:var(--acc)}
+.hidden-n{width:100%;margin-top:8px;min-height:44px;font-size:14px;color:var(--mute)}
 .chip.start,.chip.mid{border-top-right-radius:0;border-bottom-right-radius:0;margin-right:-7px;border-right:0}
 .chip.mid,.chip.end{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:-7px;border-left:0;padding-left:9px}
-.chip.mid,.chip.end{color:color-mix(in srgb,var(--c) 55%,var(--card))}
-@media(max-width:700px){.chip{font-size:0;height:6px;padding:0;border:0;background:var(--c)}.chip.start,.chip.mid,.chip.end{border-radius:0}.chip.start{border-radius:3px 0 0 3px}.chip.end{border-radius:0 3px 3px 0}.day{min-height:62px}.more{display:none}}
+.chip.mid.lead,.chip.end.lead{padding-left:6px;margin-left:0;border-left:3px solid var(--c);border-top-left-radius:6px;border-bottom-left-radius:6px}
+/* 칸 너비 기준: 64px 이상이면 막대 안에 제목, 더 좁으면(폰) 색 막대만 + "+n" */
+.day{container-type:inline-size}
+@media(max-width:700px){.day{min-height:62px}.chip{font-size:11px;padding:0 4px}}
+@container (max-width:63px){.chip{font-size:0;height:6px;padding:0;border:0;background:var(--c)}.chip.start,.chip.mid,.chip.end{border-radius:0}.chip.start{border-radius:3px 0 0 3px}.chip.end{border-radius:0 3px 3px 0}.more{font-size:10px;line-height:1;font-weight:600}}
 .daylist{margin-top:16px}
 
 .dgroup h4{margin:14px 0 4px;font-size:15px;color:var(--mute)}
@@ -493,7 +499,7 @@ form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);bord
 .bpays{display:grid;gap:6px}
 .bpay{display:grid;grid-template-columns:auto 90px minmax(90px,1fr) minmax(130px,1fr) 90px auto;gap:6px;align-items:center}
 .bpay select,.bpay input[type=date]{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 6px;background:var(--bg);color:var(--ink);font-size:14px;min-width:0}
-.bpay input[type=checkbox]{width:22px;height:22px}.bpay.paid{opacity:.6}
+.bpay.paid{opacity:.6}
 .ghost.sm{min-height:36px;justify-self:start;font-size:14px}
 .bmore summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;display:flex;align-items:center}
 .bgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:6px 0}.bgrid label{display:grid;gap:2px}.bgrid .wide{grid-column:1/-1}
@@ -535,8 +541,18 @@ form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);bord
 .stack{}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;color:var(--mute)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:no-preference){.day,.ev,.btn,nav a{transition:background .15s}}
+/* 터치 영역: 겉모습은 그대로 두고, 누르는 영역만 최소 44×44px로 넓힘 */
+:is(.gear,.more-l,.star,.cbtn,.x,.radd,.rpick button,.linkb,.top h1 .home,.filters button,.mode button,.ghost.sm,.btn.sm,.rchip,.seg.mini button,.dnew .btn){position:relative}
+:is(.gear,.more-l,.star,.cbtn,.x,.radd,.rpick button,.linkb,.top h1 .home,.filters button,.mode button,.ghost.sm,.btn.sm,.rchip,.seg.mini button,.dnew .btn)::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+/* 체크박스: 보이는 상자는 22px 그대로, 투명 테두리로 44px까지 누르는 영역 */
+:is(.row,.bpay) input[type=checkbox]{width:44px;height:44px;margin:-11px;border:11px solid transparent;background-clip:padding-box;box-shadow:inset 0 0 0 2px var(--line);border-radius:18px}
+:is(.row,.bpay) input[type=checkbox]:checked{background:var(--acc2);border-color:transparent;box-shadow:inset 0 0 0 2px var(--acc2)}
+/* 접기 줄·작은 선택 상자: 높이만 44px */
+summary{min-height:44px!important}
+@media(max-width:899px){select{min-height:44px!important}}
+
 /* ---- 제목 폰트: 도현 ---- */
-.pbtn,.popt{font-size:17px}.sel>span{font-size:13px}
+.pbtn,.popt{font-size:17px}.sel:not(.day)>span{font-size:13px}
 .mode button,#c-today{font-size:17px}
 h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode button,#c-today{font-family:"Do Hyeon",var(--f);font-weight:400!important;letter-spacing:0}
 </style>
@@ -554,14 +570,13 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
     <h1><a href="#today" class="home" id="home-btn" aria-label="Home으로 가기"><img class="logo" src="favicon.svg" alt="" width="30" height="30"><span>우리 플래너</span></a></h1>
     <div class="tools">
       <span class="me-av" id="me-av" hidden></span>
-      <a class="gear" href="#today" id="home-top" aria-label="Home"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5.5h4V20"/></svg></a>
       <button class="gear" id="open-search" aria-label="검색 (/)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       <button class="gear" id="open-set" aria-label="설정"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button>
       <button class="gear acct" id="acct" hidden>로그아웃</button>
     </div>
   </div>
   <nav aria-label="탭">
-    <a href="#today"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5.5h4V20"/></svg><span>Home</span></a><a href="#calendar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg><span>캘린더</span></a><a href="#todo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12.5 3 3 5-6"/></svg><span>할 일</span></a><a href="#wedding"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/></svg><span>결혼</span></a>
+    <a href="#today"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5.5h4V20"/></svg><span>Home</span></a><a href="#calendar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg><span>Calendar</span></a><a href="#todo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12.5 3 3 5-6"/></svg><span>To-do</span></a><a href="#wedding"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/></svg><span>Wedding</span></a>
   </nav>
 </header>
 <div id="app">
@@ -578,20 +593,20 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
     <div class="tbody">
       <div class="now" id="t-lanes"></div>
       <div class="row2">
-        <div class="card"><h3><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12.5 3 3 5-6"/></svg>오늘 할 일 <span class="prog" id="t-prog"></span></span> <a href="#todo">전체 보기</a></h3><div id="t-todo"></div>
+        <div class="card"><h3><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12.5 3 3 5-6"/></svg>오늘 할 일 <span class="prog" id="t-prog"></span></span> <a href="#todo" class="more-l">To-do</a></h3><div id="t-todo"></div>
           <form class="tadd" id="t-add"><input type="text" id="t-text" placeholder="+ 오늘 할 일 추가" aria-label="오늘 할 일 추가"></form></div>
         <a class="dd" id="t-dd" href="#wedding"></a>
       </div>
       <div class="row2">
-        <div class="card"><h3><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/></svg>이번 주 우리 일정</span> <a href="#calendar">캘린더</a></h3><div id="t-week"></div></div>
-        <div class="card"><h3><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 18a5 5 0 0 0-10 0M12 3v6M8.5 6.5 12 3l3.5 3.5M2 22h20M4.2 14.2l1.4 1.4M18.4 15.6l1.4-1.4"/></svg>내일 일정</span> <a href="#calendar">캘린더</a></h3><div id="t-tmr"></div></div>
+        <div class="card"><h3><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/></svg>이번 주 우리 일정</span> <a href="#calendar" class="more-l">Calendar</a></h3><div id="t-week"></div></div>
+        <div class="card"><h3><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 18a5 5 0 0 0-10 0M12 3v6M8.5 6.5 12 3l3.5 3.5M2 22h20M4.2 14.2l1.4 1.4M18.4 15.6l1.4-1.4"/></svg>내일 일정</span> <a href="#calendar" class="more-l">Calendar</a></h3><div id="t-tmr"></div></div>
       </div>
     </div>
   </section>
 
   <!-- 2. 캘린더 -->
   <section data-view="calendar">
-    <div class="head"><h2>캘린더</h2>
+    <div class="head"><h2>Calendar</h2>
       <div class="sels">
         <div class="sel"><span id="l-who">대상</span><div class="pick" id="p-who"></div></div>
         <div class="sel"><span id="l-cat">카테고리</span><div class="pick" id="p-cat"></div></div>
@@ -610,7 +625,7 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
 
   <!-- 4. 할 일 -->
   <section data-view="todo">
-    <div class="head"><div><h2>할 일</h2><p>둘이 해야 할 일, 끝나면 체크</p></div><div class="filters" id="d-filter"></div></div>
+    <div class="head"><div><h2>To-do</h2><p>둘이 해야 할 일, 끝나면 체크</p></div><div class="dtools"><div class="filters" id="d-filter"></div><button type="button" class="ghost tog" id="d-hide" aria-pressed="false">완료 숨기기</button></div></div>
     <div class="card">
       <div id="d-list"></div>
       <form class="add" id="d-form">
@@ -724,7 +739,7 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
     <div><label style="margin-bottom:6px">휴대폰에 앱으로 설치</label>
       <button type="button" class="ghost" id="set-install">홈 화면에 추가</button>
       <p class="empty" id="set-install-tip" style="margin-top:6px"></p></div>
-    <div><label style="margin-bottom:6px">생일 · 기념일 (매년 캘린더에 표시)</label><div id="set-days" style="display:grid;gap:8px"></div>
+    <div><label style="margin-bottom:6px">생일 · 기념일 (매년 Calendar에 표시)</label><div id="set-days" style="display:grid;gap:8px"></div>
       <button type="button" class="ghost" id="set-addday" style="margin-top:8px">+ 생일·기념일 추가</button></div>
     <div><label style="margin-bottom:6px">공휴일 표시</label><div class="checks">
       <label class="ck"><input type="checkbox" id="set-hol-us"> 미국 공휴일</label>
@@ -743,8 +758,8 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
   </form>
 </dialog>
 
-<script src="wedding.js?v=2ff950a"></script>
-<script src="social.js?v=2ff950a"></script>
+<script src="wedding.js?v=202612190755"></script>
+<script src="social.js?v=202612190755"></script>
 <script>
 {
 const NAMES={justin:'Justin',heeju:'Heeju',both:'우리'};
@@ -931,7 +946,7 @@ function renderToday(){
   $('t-hello').textContent=(hr<12?'좋은 아침이에요, ':hr<18?'좋은 오후예요, ':'좋은 저녁이에요, ')+NAMES[me];
   const mon=new Date(d.getFullYear(),d.getMonth(),d.getDate()-((d.getDay()+6)%7));
   $('t-strip').innerHTML=[0,1,2,3,4,5,6].map(i=>{const x=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i),k=ymd(x);
-    return `<button class="${k===t?'on':''}${evOn(k).length?' has':''}" data-strip="${k}" aria-label="${label(k)} 캘린더로">${DOW[x.getDay()]}<b>${x.getDate()}</b></button>`}).join('');
+    return `<button class="${k===t?'on':''}${evOn(k).length?' has':''}" data-strip="${k}" aria-label="${label(k)} Calendar로">${DOW[x.getDay()]}<b>${x.getDate()}</b></button>`}).join('');
   const next=todays.find(e=>e.start&&e.start>n&&(!e.pos||e.pos==='start'));
   if(next){const [h,m]=next.start.split(':').map(Number),mins=h*60+m-(d.getHours()*60+d.getMinutes());
     const left=mins>=60?Math.floor(mins/60)+'시간 뒤':mins+'분 뒤';
@@ -981,7 +996,8 @@ function renderCal(){
     const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=ymd(d),list=evOn(k,calF,catF);
     if(i===35&&d.getMonth()!==m)break;
     h+=`<button class="day${d.getDay()===0?' sun':d.getDay()===6?' sat':''}${d.getMonth()!==m?' out':''}${k===t?' today':''}${k===selDay?' sel':''}" data-day="${k}" aria-label="${label(k)} 일정 ${list.length}개">
-      <span class="n">${d.getDate()}</span>${specials(k).slice(0,1).map(spTag).join('')}${list.slice(0,3).map(e=>`<span class="chip ${e.owner}${e.pos?' '+e.pos:''}">${e.start&&(!e.pos||e.pos==='start')?esc(fmt(e.start).replace(':00','').replace(' ',''))+' ':''}${esc(e.title)}</span>`).join('')}${list.length>3?`<span class="more">+${list.length-3}</span>`:''}</button>`;
+      <span class="n">${d.getDate()}</span>${specials(k).slice(0,1).map(spTag).join('')}${list.slice(0,3).map(e=>{const lead=!e.pos||e.pos==='start'||d.getDay()===0;/* 여러 날 일정은 첫날과 그 주 첫 칸에만 제목 */
+        return `<span class="chip ${e.owner}${e.pos?' '+e.pos:''}${lead?' lead':''}">${lead?(e.start&&(!e.pos||e.pos==='start')?esc(fmt(e.start).replace(':00','').replace(' ',''))+' ':'')+esc(e.title):'&nbsp;'}</span>`}).join('')}${list.length>3?`<span class="more">+${list.length-3}</span>`:''}</button>`;
   }
   $('c-grid').innerHTML=h;
   drawDay();
@@ -1010,9 +1026,9 @@ function drawDay(){
 function renderEvent(){
   const id=location.hash.startsWith('#event-')?decodeURIComponent(location.hash.slice(7)):null;if(!id)return;
   const e=S.events.find(x=>x.id===id),box=$('ev-page');
-  if(!e){box.innerHTML='<button class="ghost back" data-back>← 캘린더</button><div class="card"><p class="empty">일정을 찾을 수 없어요. 지워졌거나 아직 불러오는 중이에요.</p></div>';return}
-  const c=catOf(e.cat),n=spanOf(e),time=n>1?`시작 ${e.start?fmt(e.start):'종일'} · 끝 ${e.end?fmt(e.end):'종일'}`:e.start?(e.end?fmtR(e.start,e.end):fmt(e.start)+' 시작'):'하루 종일';
-  box.innerHTML=`<button class="ghost back" data-back>← 캘린더</button>
+  if(!e){box.innerHTML='<button class="ghost back" data-back>← Calendar</button><div class="card"><p class="empty">일정을 찾을 수 없어요. 지워졌거나 아직 불러오는 중이에요.</p></div>';return}
+  const c=catOf(e.cat),n=spanOf(e),time=n>1&&!e.start&&!e.end?'종일':n>1?`시작 ${e.start?fmt(e.start):'종일'} · 끝 ${e.end?fmt(e.end):'종일'}`:e.start?(e.end?fmtR(e.start,e.end):fmt(e.start)+' 시작'):'하루 종일';
+  box.innerHTML=`<button class="ghost back" data-back>← Calendar</button>
     <div class="evhero ${esc(e.owner)}"><small>${esc(label(e.date))}${n>1?' – '+esc(label(e.endDate))+' ('+n+'일)':''} · ${esc(time)}</small><h2>${esc(e.title)}</h2></div>
     <div class="card" style="margin-top:14px"><dl class="evmeta">
       <dt>누구 일정</dt><dd><span class="tag ${esc(e.owner)}">${NAMES[e.owner]||''}</span></dd>
@@ -1053,8 +1069,12 @@ function wtodoRow(x){
 }
 function renderTodo(){
   $('d-filter').innerHTML=filterBtns(todoF,'tf');
-  const l=S.todos.filter(x=>todoF==='all'||x.owner===todoF).sort((a,b)=>a.done-b.done||!!b.pri-!!a.pri||(a.due||'9').localeCompare(b.due||'9'));
-  $('d-list').innerHTML=l.map(todoRow).join('')||'<p class="empty">할 일이 없어요</p>';
+  // 완료 숨기기: 이 기기에만 저장
+  const hideDone=ls.get('hideDone',false);$('d-hide').setAttribute('aria-pressed',hideDone);
+  const all=S.todos.filter(x=>todoF==='all'||x.owner===todoF),nDone=all.filter(x=>x.done).length;
+  const l=all.filter(x=>!hideDone||!x.done).sort((a,b)=>a.done-b.done||!!b.pri-!!a.pri||(a.due||'9').localeCompare(b.due||'9'));
+  $('d-list').innerHTML=(l.map(todoRow).join('')||`<p class="empty">${hideDone&&nDone?'남은 할 일이 없어요':'할 일이 없어요'}</p>`)
+    +(hideDone&&nDone?`<button type="button" class="ghost hidden-n" data-showdone>완료 ${nDone}개 숨김 · 보기</button>`:'');
   $('d-owner').value=$('d-owner').dataset.touched?$('d-owner').value:me;
 }
 // 로그인 계정 = 나: 설정의 accounts { 이메일: 'justin'|'heeju' } 로 정함. 처음 한 번만 물어봄
@@ -1104,7 +1124,7 @@ function route(){
 }
 addEventListener('hashchange',route);
 // 왼쪽 위 로고 = 홈 버튼: 어디서든 누르면 Home 맨 위로
-['home-btn','home-top'].forEach(id=>$(id).addEventListener('click',()=>{if(location.hash==='#today'||!location.hash)scrollTo({top:0,behavior:'smooth'})}));
+['home-btn'].forEach(id=>$(id).addEventListener('click',()=>{if(location.hash==='#today'||!location.hash)scrollTo({top:0,behavior:'smooth'})}));
 
 /* ---- 시간 고르기 (AM/PM) ---- */
 // 저장은 24시간 'HH:MM', 화면은 1–12시 + AM/PM
@@ -1173,6 +1193,8 @@ document.addEventListener('click',ev=>{
   const wg=t.closest('[data-wgo]');if(wg){if($('search-dlg').open)$('search-dlg').close();if($('day-dlg').open)$('day-dlg').close();if(wg.dataset.wgo)W?.go(wg.dataset.wgo);location.hash='wedding';render();return}
   const st=t.closest('[data-strip]');if(st){selDay=st.dataset.strip;const d=parse(selDay);calMonth=new Date(d.getFullYear(),d.getMonth(),1);location.hash='calendar';return renderCal()}
   const day=t.closest('[data-day]');if(day){selDay=day.dataset.day;const d=parse(selDay);if(d.getMonth()!==calMonth.getMonth()){calMonth=new Date(d.getFullYear(),d.getMonth(),1)}renderCal();$('day-dlg').showModal();return}
+  if(t.closest('#d-hide')){ls.set('hideDone',!ls.get('hideDone',false));return renderTodo()}
+  if(t.closest('[data-showdone]')){ls.set('hideDone',false);return renderTodo()}
   const md=t.closest('[data-mode]');if(md){calMode=md.dataset.mode;ls.set('calMode',calMode);return renderCal()}
   const wb=t.closest('[data-whoami]');if(wb&&$('who-dlg').open){claimMe(wb.dataset.whoami);return}
   if(t.closest('[data-tf]')){todoF=t.closest('[data-tf]').dataset.tf;return renderTodo()}
@@ -1212,8 +1234,8 @@ function runSearch(){
     ...(S.wguests||[]).filter(x=>has(x.name)).map(x=>[x.name,'하객'])].slice(0,15);
   let h='';
   if(ev.length)h+='<h4>일정</h4>'+ev.map(e=>`<button class="qr" data-ev="${esc(e.id)}"><span>${hl(e.title)}</span><small>${esc(label(e.date))}${spanOf(e)>1?' – '+esc(label(e.endDate)):''}${e.start?' · '+esc(fmt(e.start)):''} · ${NAMES[e.owner]||''}${e.rep?' · ↻ '+REP[e.rep]:''}</small></button>`).join('');
-  if(td.length)h+='<h4>할 일</h4>'+td.map(x=>`<button class="qr" data-tgo><span>${hl(x.text)}</span><small>${NAMES[x.owner]||''}${x.done?' · 완료':''}${x.due?' · '+esc(label(x.due)):''}</small></button>`).join('');
-  if(wd.length)h+='<h4>결혼 준비</h4>'+wd.map(([t,s])=>`<button class="qr" data-wgo><span>${hl(t)}</span><small>${esc(s)}</small></button>`).join('');
+  if(td.length)h+='<h4>To-do</h4>'+td.map(x=>`<button class="qr" data-tgo><span>${hl(x.text)}</span><small>${NAMES[x.owner]||''}${x.done?' · 완료':''}${x.due?' · '+esc(label(x.due)):''}</small></button>`).join('');
+  if(wd.length)h+='<h4>Wedding</h4>'+wd.map(([t,s])=>`<button class="qr" data-wgo><span>${hl(t)}</span><small>${esc(s)}</small></button>`).join('');
   $('q-res').innerHTML=h||'<p class="empty">찾는 내용이 없어요</p>';
 }
 const openSearch=()=>{$('search-dlg').showModal();$('q').select();runSearch()};
@@ -1334,6 +1356,6 @@ window.plannerConnect=a=>{
 };
 }
 </script>
-<script type="module" src="firebase.js"></script>
+<script type="module" src="firebase.js?v=202612190755"></script>
 </body>
 </html>
