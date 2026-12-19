@@ -157,6 +157,7 @@ body:has(section[data-view=wedding].on) .fab,body:has(section[data-view=todo].on
 .lane h3::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
 .lane .ev{background:var(--c);color:#fff;border-radius:14px;padding:10px 12px;margin-bottom:8px;grid-template-columns:44px minmax(0,1fr);gap:8px;border:0}
 .lane .ev time{color:#fff;opacity:.9;font-size:13px;padding-top:2px}
+.ev time .ap2{display:block;font-style:normal;font-size:11px;font-weight:600;opacity:.8;line-height:1.2}
 .lane .ev small,.lane .ev small .cat{color:#ffffffd9;border-color:#ffffff66}
 .lane .ev.live b::after{background:#fff;color:var(--c)}
 .lane .tag{display:none}
@@ -646,14 +647,17 @@ const byTime=(a,b)=>(a.date+(a.start||'00:00')).localeCompare(b.date+(b.start||'
 const wEvents=()=>(S.wtasks||[]).filter(x=>x.due&&!x.done).map(x=>({id:x.id,title:'[결혼] '+x.text,date:x.due,owner:x.owner||'both',cat:'wedding',wtask:true}));
 const evOn=(day,who,cat)=>[...S.events,...wEvents()].filter(e=>occurs(e,day)&&(!who||who==='all'||e.owner===who)&&(!cat||cat==='all'||e.cat===cat)).map(e=>e.date===day?e:{...e,date:day,occ:true}).sort(byTime);
 const catTag=e=>{const c=catOf(e.cat);return c?`<span class="cat"><i class="dot" style="background:${hex(c.color,'#888')}"></i>${esc(c.name)}</span> `:''};
+// 'HH:MM' → '7:30 PM'
+const fmt=v=>{if(!v)return '';const [H,M]=v.split(':').map(Number);return (H%12||12)+':'+pad(M)+' '+(H<12?'AM':'PM')};
+const fmtR=(a,b)=>a?(b?fmt(a)+' – '+fmt(b):fmt(a)):'';
 const nowHM=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
 function evRow(e,showDate){
   const t=ymd(new Date()),n=nowHM();
   const past=e.date<t||(e.date===t&&e.end&&e.end<n);
   const live=e.date===t&&e.start&&e.start<=n&&(!e.end||e.end>n);
   return `<button class="ev ${esc(e.owner)}${past?' past':''}${live?' live':''}" ${e.wtask?'data-wgo':'data-ev'}="${esc(e.id)}">
-    <time>${esc(e.start||'하루')}</time>
-    <span><b>${esc(e.title)}</b><small>${catTag(e)}${e.rep?'<span class="reptag">↻ '+REP[e.rep]+'</span> ':''}${showDate?esc(label(e.date))+' · ':''}${e.end?esc(e.start)+'–'+esc(e.end)+' ':''}${e.owner!=='both'||showDate?'<span class="tag '+e.owner+'">'+NAMES[e.owner]+'</span> ':''}${esc(e.note||'')}</small></span>
+    <time>${e.start?esc(fmt(e.start).replace(/ (AM|PM)$/,''))+'<i class="ap2">'+fmt(e.start).slice(-2)+'</i>':'하루'}</time>
+    <span><b>${esc(e.title)}</b><small>${catTag(e)}${e.rep?'<span class="reptag">↻ '+REP[e.rep]+'</span> ':''}${showDate?esc(label(e.date))+' · ':''}${e.end?esc(fmtR(e.start,e.end))+' ':''}${e.owner!=='both'||showDate?'<span class="tag '+e.owner+'">'+NAMES[e.owner]+'</span> ':''}${esc(e.note||'')}</small></span>
   </button>`;
 }
 const filterBtns=(cur,attr)=>['all','justin','heeju','both'].map(k=>`<button data-${attr}="${k}" aria-pressed="${cur===k}">${k==='all'?'전체':NAMES[k]}</button>`).join('');
@@ -691,7 +695,7 @@ function renderToday(){
   const next=todays.find(e=>e.start&&e.start>n);
   if(next){const [h,m]=next.start.split(':').map(Number),mins=h*60+m-(d.getHours()*60+d.getMinutes());
     const left=mins>=60?Math.floor(mins/60)+'시간 뒤':mins+'분 뒤';
-    $('t-next').innerHTML=`<small>다음 일정 · ${left}</small><b>${esc(next.start)} ${esc(next.title)}</b><small>${NAMES[next.owner]||''}${catOf(next.cat)?' · '+esc(catOf(next.cat).name):''}</small>`;
+    $('t-next').innerHTML=`<small>다음 일정 · ${left}</small><b>${esc(fmt(next.start))} ${esc(next.title)}</b><small>${NAMES[next.owner]||''}${catOf(next.cat)?' · '+esc(catOf(next.cat).name):''}</small>`;
   }else $('t-next').innerHTML='<small>다음 일정</small><b>오늘 남은 일정 없음</b><small>편하게 쉬어요</small>';
   $('t-lanes').innerHTML=['justin','both','heeju'].map(o=>{
     const list=evOn(t,o);
@@ -733,7 +737,7 @@ function renderCal(){
     const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=ymd(d),list=evOn(k,calF,catF);
     if(i===35&&d.getMonth()!==m)break;
     h+=`<button class="day${d.getDay()===0?' sun':d.getDay()===6?' sat':''}${d.getMonth()!==m?' out':''}${k===t?' today':''}${k===selDay?' sel':''}" data-day="${k}" aria-label="${label(k)} 일정 ${list.length}개">
-      <span class="n">${d.getDate()}</span>${specials(k).slice(0,1).map(spTag).join('')}${list.slice(0,3).map(e=>`<span class="chip ${e.owner}">${esc(e.start||'')} ${esc(e.title)}</span>`).join('')}${list.length>3?`<span class="more">+${list.length-3}</span>`:''}</button>`;
+      <span class="n">${d.getDate()}</span>${specials(k).slice(0,1).map(spTag).join('')}${list.slice(0,3).map(e=>`<span class="chip ${e.owner}">${e.start?esc(fmt(e.start).replace(':00','').replace(' ',''))+' ':''}${esc(e.title)}</span>`).join('')}${list.length>3?`<span class="more">+${list.length-3}</span>`:''}</button>`;
   }
   $('c-grid').innerHTML=h;
   drawDay();
@@ -752,7 +756,7 @@ function renderWeek(t){
   let h='';
   for(let i=0;i<7;i++){const d=new Date(s.getFullYear(),s.getMonth(),s.getDate()+i),k=ymd(d);
     h+=`<div class="wcol${i===0?' sun':i===6?' sat':''}${k===t?' today':''}"><button class="wh" data-day="${k}" aria-label="${label(k)}"><small>${DOW[i]}</small><b>${d.getDate()}</b>${specials(k).map(spTag).join('')}</button>
-      <div class="wl">${evOn(k,calF,catF).map(x=>`<button class="wev ${esc(x.owner)}" ${x.wtask?'data-wgo':'data-ev'}="${esc(x.id)}"><time>${esc(x.start?(x.end?x.start+'–'+x.end:x.start):'하루')}</time>${esc(x.title)}</button>`).join('')}</div></div>`}
+      <div class="wl">${evOn(k,calF,catF).map(x=>`<button class="wev ${esc(x.owner)}" ${x.wtask?'data-wgo':'data-ev'}="${esc(x.id)}"><time>${esc(x.start?fmtR(x.start,x.end):'하루')}</time>${esc(x.title)}</button>`).join('')}</div></div>`}
   $('c-week').innerHTML=h;
 }
 function drawDay(){
@@ -763,7 +767,7 @@ function renderEvent(){
   const id=location.hash.startsWith('#event-')?decodeURIComponent(location.hash.slice(7)):null;if(!id)return;
   const e=S.events.find(x=>x.id===id),box=$('ev-page');
   if(!e){box.innerHTML='<button class="ghost back" data-back>← 캘린더</button><div class="card"><p class="empty">일정을 찾을 수 없어요. 지워졌거나 아직 불러오는 중이에요.</p></div>';return}
-  const c=catOf(e.cat),time=e.start?(e.end?e.start+' – '+e.end:e.start+' 시작'):'하루 종일';
+  const c=catOf(e.cat),time=e.start?(e.end?fmtR(e.start,e.end):fmt(e.start)+' 시작'):'하루 종일';
   box.innerHTML=`<button class="ghost back" data-back>← 캘린더</button>
     <div class="evhero ${esc(e.owner)}"><small>${esc(label(e.date))} · ${esc(time)}</small><h2>${esc(e.title)}</h2></div>
     <div class="card" style="margin-top:14px"><dl class="evmeta">
@@ -902,7 +906,7 @@ function runSearch(){
     ...(S.wnotes||[]).filter(x=>has(x.title,x.note)).map(x=>[x.title,'자료']),
     ...(S.wguests||[]).filter(x=>has(x.name)).map(x=>[x.name,'하객'])].slice(0,15);
   let h='';
-  if(ev.length)h+='<h4>일정</h4>'+ev.map(e=>`<button class="qr" data-ev="${esc(e.id)}"><span>${hl(e.title)}</span><small>${esc(label(e.date))}${e.start?' · '+esc(e.start):''} · ${NAMES[e.owner]||''}${e.rep?' · ↻ '+REP[e.rep]:''}</small></button>`).join('');
+  if(ev.length)h+='<h4>일정</h4>'+ev.map(e=>`<button class="qr" data-ev="${esc(e.id)}"><span>${hl(e.title)}</span><small>${esc(label(e.date))}${e.start?' · '+esc(fmt(e.start)):''} · ${NAMES[e.owner]||''}${e.rep?' · ↻ '+REP[e.rep]:''}</small></button>`).join('');
   if(td.length)h+='<h4>할 일</h4>'+td.map(x=>`<button class="qr" data-tgo><span>${hl(x.text)}</span><small>${NAMES[x.owner]||''}${x.done?' · 완료':''}${x.due?' · '+esc(label(x.due)):''}</small></button>`).join('');
   if(wd.length)h+='<h4>결혼 준비</h4>'+wd.map(([t,s])=>`<button class="qr" data-wgo><span>${hl(t)}</span><small>${esc(s)}</small></button>`).join('');
   $('q-res').innerHTML=h||'<p class="empty">찾는 내용이 없어요</p>';
