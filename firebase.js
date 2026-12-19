@@ -54,6 +54,7 @@ async function start() {
     if (connected) return;
     connected = true;
     connect({
+      email: user.email || '',
       doc: path => {
         const ref = F.doc(fs, path);
         return {

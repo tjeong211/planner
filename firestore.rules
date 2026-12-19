@@ -1,6 +1,6 @@
 rules_version = '2';
 // Firebase 콘솔 > Firestore Database > 규칙 탭에 이 내용을 붙여 넣고,
-// 아래 두 이메일을 Justin과 희주의 Google 계정 이메일로 바꾼 뒤 "게시"를 누르세요.
+// 아래 두 이메일을 Justin과 Heeju의 Google 계정 이메일로 바꾼 뒤 "게시"를 누르세요.
 // (실제 이메일은 이 파일에 적어서 GitHub에 올리지 말고, 콘솔에만 넣으세요.)
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -9,8 +9,27 @@ service cloud.firestore {
         && request.auth.token.email_verified == true
         && request.auth.token.email in ['JUSTIN_EMAIL@gmail.com', 'HEEJU_EMAIL@gmail.com'];
     }
-    match /{document=**} {
-      allow read, write: if isUs();
+    function myEmail() { return request.auth.token.email; }
+
+    // 일정, 할 일, 결혼 준비, 설정 등: 두 사람 모두 읽고 쓰기
+    match /{col}/{id} {
+      allow read: if isUs();
+      allow write: if isUs() && !(col in ['comments', 'reactions']);
+    }
+
+    // 댓글·반응: 쓴 사람만 수정·삭제.
+    // 단, 댓글이 달린 원래 항목이 이미 지워졌으면 정리를 위해 누구나 삭제 가능.
+    match /comments/{id} {
+      allow create: if isUs() && request.resource.data.email == myEmail();
+      allow update: if isUs() && resource.data.email == myEmail() && request.resource.data.email == myEmail();
+      allow delete: if isUs() && (resource.data.email == myEmail()
+        || !exists(/databases/$(database)/documents/$(resource.data.tcol)/$(resource.data.tid)));
+    }
+    match /reactions/{id} {
+      allow create: if isUs() && request.resource.data.email == myEmail();
+      allow update: if false;
+      allow delete: if isUs() && (resource.data.email == myEmail()
+        || !exists(/databases/$(database)/documents/$(resource.data.tcol)/$(resource.data.tid)));
     }
   }
 }

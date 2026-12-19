@@ -304,6 +304,37 @@ input[type=color]{width:52px;height:44px;padding:3px;border:1px solid var(--line
 @media(max-width:500px){.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #set-form{max-height:86vh;overflow:auto}
 
+/* ---- 댓글 · 반응 ---- */
+.cbadge{display:inline-flex;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:0 7px;line-height:1.6;vertical-align:middle;position:relative;white-space:nowrap}
+.cbadge.new{color:var(--ink);border-color:var(--acc)}
+.cbadge.new::after{content:'';position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:var(--acc);border:2px solid var(--card)}
+.cbadge.none{opacity:.45}
+.cbtn{background:none;border:0;padding:6px 2px;min-width:40px;min-height:40px;display:grid;place-items:center;cursor:pointer}
+.cbtn:hover .cbadge.none{opacity:.9}
+.social{display:grid;gap:12px}
+.rbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rchip,.radd,.rpick button{min-height:36px;min-width:44px;border-radius:999px;border:1px solid var(--line);background:var(--card);display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0 10px;font-size:16px;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.rchip b{font-size:13px;color:var(--mute)}
+.rchip.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--card))}.rchip.on b{color:var(--acc)}
+.radd{font-size:14px;color:var(--mute)}
+.rpick{display:inline-flex;gap:4px;flex-wrap:wrap;padding:3px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
+.rpick button{border:0;background:transparent;font-size:20px;padding:0 6px}
+.rpick button:hover{background:var(--card)}
+.rwho{position:absolute;z-index:99;background:var(--ink);color:var(--card);font-size:13px;padding:6px 10px;border-radius:10px;max-width:220px;pointer-events:none;box-shadow:0 4px 14px #0003}
+.clist{display:grid;gap:10px}
+.cmt{border-left:3px solid var(--c,var(--line));padding:4px 0 4px 12px;display:grid;gap:6px}
+.cmt.justin{--c:var(--j)}.cmt.heeju{--c:var(--h)}
+.chead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.chead small{color:var(--mute);font-size:12px}
+.cown{margin-left:auto;display:flex;gap:2px}
+.linkb{background:none;border:0;color:var(--mute);font-size:13px;min-height:36px;padding:0 8px;cursor:pointer;border-radius:8px}.linkb:hover{background:var(--bg);color:var(--ink)}.linkb.del:hover{color:var(--h)}
+.ctext{white-space:normal;word-break:break-word;line-height:1.5}
+.cmt .rbar .radd{min-height:30px;min-width:38px;font-size:12px}.cmt .rchip{min-height:30px;font-size:14px}
+.cform{display:grid;gap:8px}
+.cform textarea{width:100%;min-height:52px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);font:inherit;font-size:16px;color:var(--ink);resize:vertical}
+.cbtns{display:flex;gap:8px;justify-content:flex-end}
+.me button.locked{cursor:default}.me button.locked[aria-pressed=false]{opacity:.35}
+.who{flex:1;min-height:52px;font-size:18px}.who.justin{background:var(--j)}.who.heeju{background:var(--h)}.who:disabled{opacity:.4}
+
 /* ---- dialog ---- */
 dialog{border:0;border-radius:22px;padding:0;width:min(520px,94vw);background:var(--card);color:var(--ink)}
 dialog::backdrop{background:#0007;backdrop-filter:blur(3px)}
@@ -533,6 +564,21 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
   </div>
 </dialog>
 
+<dialog id="who-dlg">
+  <div class="ed daydlg">
+    <h3>누구세요?</h3>
+    <p class="empty" style="text-align:left">로그인한 계정 <b id="who-mail"></b>을(를) 한 번만 연결해 주세요. 댓글·반응에 이 이름이 붙고, 이 계정은 앞으로 계속 이 사람으로 표시돼요.</p>
+    <div class="acts" id="who-btns" style="justify-content:stretch"></div>
+  </div>
+</dialog>
+
+<dialog id="thread-dlg">
+  <div class="ed daydlg">
+    <h3 id="th-title"></h3>
+    <div id="th-body"></div>
+  </div>
+</dialog>
+
 <dialog id="search-dlg">
   <div class="ed srch">
     <div class="qbox"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="q" placeholder="일정, 할 일, 결혼 준비 검색" aria-label="검색어" autocomplete="off"></div>
@@ -575,6 +621,7 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
 </dialog>
 
 <script src="wedding.js"></script>
+<script src="social.js"></script>
 <script>
 {
 const NAMES={justin:'Justin',heeju:'Heeju',both:'우리'};
@@ -588,8 +635,8 @@ const label=s=>{const d=parse(s);return (d.getMonth()+1)+'월 '+d.getDate()+'일
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const ls={get(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 
-const W=window.Wedding;
-const COLS=['events','todos',...(W?W.cols:[])];
+const W=window.Wedding,SO=window.Social;
+const COLS=['events','todos',...(W?W.cols:[]),...(SO?SO.cols:[])];
 const S={};COLS.forEach(c=>S[c]=[]);
 const PRESETS=[
  {id:'terracotta',n:'크림 & 테라코타',side:'#3b2a22',stx:'#e6d6cb',bg:'#f7f1e8',band:'#f1dccb',card:'#fffaf4',ink:'#33261f',acc:'#c0643f',acctx:'#ffffff',j:'#4f74c8',h:'#d0607a',b:'#5d8f6e'},
@@ -629,7 +676,7 @@ function applyColors(colors=SET.colors,theme=SET.theme){const r=document.documen
 function saveSettings(patch){SET={...SET,...patch};ls.set('planner.settings',SET);applyColors();render();
   if(db)db.doc('settings/main').set(SET).catch(()=>status('설정을 저장하지 못했어요.'))}
 const catOf=id=>SET.cats.find(c=>c.id===id);
-let db=null,me=ls.get('planner.me','justin'),calMonth=new Date(),selDay=ymd(new Date()),calMode=ls.get('planner.calMode','month'),calF='all',catF='all',todoF='all';
+let db=null,myEmail='',meLocked=false,me=ls.get('planner.me','justin'),calMonth=new Date(),selDay=ymd(new Date()),calMode=ls.get('planner.calMode','month'),calF='all',catF='all',todoF='all';
 calMonth.setDate(1);
 
 /* ---- storage: shared db, or this-device fallback ---- */
@@ -638,7 +685,10 @@ const save=(col,item)=>{
   const i=S[col].findIndex(x=>x.id===item.id);i<0?S[col].push(item):S[col][i]=item;ls.set('planner.'+col,S[col]);ls.set('planner.unsynced',true);render();
 };
 const remove=(col,id)=>{
-  if(db) return db.doc(col+'/'+id).delete().catch(()=>status('삭제하지 못했어요.'));
+  // 항목이 지워지면 그 댓글·반응도 정리 (항목 삭제가 끝난 뒤에 해야 보안 규칙이 허용함)
+  const after=()=>{if(SO&&!SO.cols.includes(col))SO.cleanup(col+'/'+id)};
+  if(db) return db.doc(col+'/'+id).delete().then(after,()=>status('삭제하지 못했어요.'));
+  setTimeout(after);
   S[col]=S[col].filter(x=>x.id!==id);ls.set('planner.'+col,S[col]);ls.set('planner.unsynced',true);render();
 };
 function status(t){$('status').textContent=t}
@@ -715,7 +765,7 @@ function evRow(e,showDate){
   const tl=tLabel(e),m=tl.match(/^(~?[\d:]+) (AM|PM)$/);
   return `<button class="ev ${esc(e.owner)}${past?' past':''}${live?' live':''}" ${e.wtask?'data-wgo="'+esc(e.wgo||'check'):'data-ev="'+esc(e.id)}">
     <time>${m?esc(m[1])+'<i class="ap2">'+m[2]+'</i>':esc(tl)}</time>
-    <span><b>${esc(e.title)}</b><small>${NAMES[e.owner]?'<span class="tag '+esc(e.owner)+'">'+NAMES[e.owner]+'</span> ':''}${catTag(e)}${e.span?esc(md(e._s)+' – '+md(e._e))+' · '+e.dayN+'/'+e.span+'일째 ':(showDate?esc(label(e.date))+' · ':'')+(e.end?esc(fmtR(e.start,e.end))+' ':'')}${e.rep?'<span class="reptag">↻ '+REP[e.rep]+'</span> ':''}${e.note?'· '+esc(e.note):''}</small></span>
+    <span><b>${esc(e.title)}${!e.wtask&&SO?' '+SO.badge('events/'+e.id):''}</b><small>${NAMES[e.owner]?'<span class="tag '+esc(e.owner)+'">'+NAMES[e.owner]+'</span> ':''}${catTag(e)}${e.span?esc(md(e._s)+' – '+md(e._e))+' · '+e.dayN+'/'+e.span+'일째 ':(showDate?esc(label(e.date))+' · ':'')+(e.end?esc(fmtR(e.start,e.end))+' ':'')}${e.rep?'<span class="reptag">↻ '+REP[e.rep]+'</span> ':''}${e.note?'· '+esc(e.note):''}</small></span>
   </button>`;
 }
 const filterBtns=(cur,attr)=>['all','justin','heeju','both'].map(k=>`<button data-${attr}="${k}" aria-pressed="${cur===k}">${k==='all'?'전체':NAMES[k]}</button>`).join('');
@@ -815,7 +865,7 @@ function renderWeek(t){
   let h='';
   for(let i=0;i<7;i++){const d=new Date(s.getFullYear(),s.getMonth(),s.getDate()+i),k=ymd(d);
     h+=`<div class="wcol${i===0?' sun':i===6?' sat':''}${k===t?' today':''}"><button class="wh" data-day="${k}" aria-label="${label(k)}"><small>${DOW[i]}</small><b>${d.getDate()}</b>${specials(k).map(spTag).join('')}</button>
-      <div class="wl">${evOn(k,calF,catF).map(x=>`<button class="wev ${esc(x.owner)}" ${x.wtask?'data-wgo="'+esc(x.wgo||'check'):'data-ev="'+esc(x.id)}"><time>${esc(x.pos?tLabel(x):x.start?fmtR(x.start,x.end):'하루')}</time>${esc(x.title)}</button>`).join('')}</div></div>`}
+      <div class="wl">${evOn(k,calF,catF).map(x=>`<button class="wev ${esc(x.owner)}" ${x.wtask?'data-wgo="'+esc(x.wgo||'check'):'data-ev="'+esc(x.id)}"><time>${esc(x.pos?tLabel(x):x.start?fmtR(x.start,x.end):'하루')}</time>${esc(x.title)}${!x.wtask&&SO?' '+SO.badge('events/'+x.id):''}</button>`).join('')}</div></div>`}
   $('c-week').innerHTML=h;
 }
 function drawDay(){
@@ -838,14 +888,26 @@ function renderEvent(){
       <dt>메모</dt><dd>${e.note?esc(e.note).replace(/\n/g,'<br>'):'<span class="empty">메모 없음</span>'}</dd>
       <dt>올린 사람</dt><dd>${NAMES[e.by]||'-'}</dd>
     </dl></div>
-    <div class="evacts"><button class="btn" data-edit="${esc(e.id)}">수정</button><button class="ghost del" data-delev="${esc(e.id)}">삭제</button></div>`;
+    <div class="evacts"><button class="btn" data-edit="${esc(e.id)}">수정</button><button class="ghost del" data-delev="${esc(e.id)}">삭제</button></div>
+    ${SO?`<div class="card" style="margin-top:14px"><h3>반응 · 댓글</h3>${SO.thread('events/'+e.id)}</div>`:''}`;
+  if(SO&&$('ev-page').closest('section').classList.contains('on'))SO.markSeen('events/'+e.id);
+}
+// 목록 항목의 💬 버튼: 누르면 댓글 팝업 (댓글 없으면 흐린 아이콘)
+const threadBtn=(t,title)=>`<button type="button" class="cbtn" data-thread="${esc(t)}" aria-label="댓글·반응">${SO.badge(t)||'<span class="cbadge none">💬</span>'}</button>`;
+let threadT='';
+function drawThread(){
+  if(!threadT||!$('thread-dlg').open)return;
+  const [col,id]=threadT.split('/'),x=(S[col]||[]).find(y=>y.id===id);
+  if(!x){$('thread-dlg').close();return}
+  $('th-title').textContent=x.text||x.title||x.name||'';
+  $('th-body').innerHTML=SO.thread(threadT);SO.markSeen(threadT);
 }
 function todoRow(x){
   const late=!x.done&&x.due&&x.due<ymd(new Date());
   return `<div class="row${x.done?' done':''}${x.pri&&!x.done?' pri':''}"><input type="checkbox" data-todo="${esc(x.id)}" ${x.done?'checked':''} aria-label="완료">
     <button class="star" data-star="${esc(x.id)}" aria-pressed="${!!x.pri}" aria-label="중요 표시">${x.pri?'★':'☆'}</button>
     <span class="grow">${esc(x.text)}${x.due?` <small class="empty${late?' late':''}">· ${esc(label(x.due))}${late?' 지남':''}</small>`:''}</span>
-    <span class="tag ${x.owner}">${NAMES[x.owner]}</span><button class="x" data-deltodo="${esc(x.id)}" aria-label="삭제">×</button></div>`;
+    ${SO?threadBtn('todos/'+x.id):''}<span class="tag ${x.owner}">${NAMES[x.owner]}</span><button class="x" data-deltodo="${esc(x.id)}" aria-label="삭제">×</button></div>`;
 }
 function wtodoRow(x){
   const late=!x.done&&x.due&&x.due<ymd(new Date()),c=catOf('wedding');
@@ -860,13 +922,33 @@ function renderTodo(){
   $('d-list').innerHTML=l.map(todoRow).join('')||'<p class="empty">할 일이 없어요</p>';
   $('d-owner').value=$('d-owner').dataset.touched?$('d-owner').value:me;
 }
-function render(){
-  document.querySelectorAll('[data-me]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.me===me));
-  renderToday();renderCal();renderTodo();renderEvent();
+// 로그인 계정 = 나: 설정의 accounts { 이메일: 'justin'|'heeju' } 로 정함. 처음 한 번만 물어봄
+function resolveMe(){
+  if(!db||!myEmail||!setLoaded)return;
+  const acc=SET.accounts||{},p=acc[myEmail];
+  if(p){if(me!==p||!meLocked){me=p;meLocked=true;ls.set('planner.me',me)}if($('who-dlg').open)$('who-dlg').close();return}
+  if(!$('who-dlg').open){const taken=Object.values(acc);
+    $('who-btns').innerHTML=['justin','heeju'].map(k=>`<button type="button" class="btn who ${k}" data-whoami="${k}" ${taken.includes(k)?'disabled':''}>${NAMES[k]}${taken.includes(k)?' (이미 연결됨)':''}</button>`).join('');
+    $('who-mail').textContent=myEmail;$('who-dlg').showModal()}
+}
+function claimMe(p){saveSettings({accounts:{...(SET.accounts||{}),[myEmail]:p}});me=p;meLocked=true;ls.set('planner.me',me);$('who-dlg').close();render()}
+// 다시 그릴 때 쓰던 댓글이 지워지지 않게 보존
+function keepDrafts(fn){
+  const kept=[...document.querySelectorAll('.cform textarea')].map(t=>[t.form.dataset.cnew?'n:'+t.form.dataset.cnew:'u:'+t.form.dataset.cupd,t.value,t===document.activeElement,t.selectionStart]);
+  fn();
+  kept.forEach(([k,v,f,pos])=>{const [m,key]=[k[0],k.slice(2)],t=[...document.querySelectorAll('.cform')].find(x=>(m==='n'?x.dataset.cnew:x.dataset.cupd)===key)?.querySelector('textarea');
+    if(!t)return;if(m==='n'||v!==t.defaultValue)t.value=v;if(f){t.focus();try{t.setSelectionRange(pos,pos)}catch{}}});
+}
+function render(){keepDrafts(render0)}
+function render0(){
+  resolveMe();
+  document.querySelectorAll('[data-me]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.me===me);b.classList.toggle('locked',meLocked)});
+  renderToday();renderCal();renderTodo();renderEvent();drawThread();
   W?.render(P);
 }
 var localMode=false,setLoaded=false;const loadedCols=new Set();
-const P={S,ready:()=>db?setLoaded&&loadedCols.size===COLS.length:localMode,save:(c,i)=>save(c,i),remove:(c,i)=>remove(c,i),esc,uid,ymd,parse,label,NAMES,get SET(){return SET},saveSettings,me:()=>me};
+const P={S,ready:()=>db?setLoaded&&loadedCols.size===COLS.length:localMode,save:(c,i)=>save(c,i),remove:(c,i)=>remove(c,i),esc,uid,ymd,parse,label,NAMES,get SET(){return SET},saveSettings,me:()=>me,email:()=>myEmail,render:()=>render()};
+SO?.init(P);
 
 /* ---- routing ---- */
 const VIEWS=['today','calendar','todo','wedding'];
@@ -947,10 +1029,12 @@ document.addEventListener('click',ev=>{
   const st=t.closest('[data-strip]');if(st){selDay=st.dataset.strip;const d=parse(selDay);calMonth=new Date(d.getFullYear(),d.getMonth(),1);location.hash='calendar';return renderCal()}
   const day=t.closest('[data-day]');if(day){selDay=day.dataset.day;const d=parse(selDay);if(d.getMonth()!==calMonth.getMonth()){calMonth=new Date(d.getFullYear(),d.getMonth(),1)}renderCal();$('day-dlg').showModal();return}
   const md=t.closest('[data-mode]');if(md){calMode=md.dataset.mode;ls.set('planner.calMode',calMode);return renderCal()}
-  const mb=t.closest('[data-me]');if(mb){me=mb.dataset.me;ls.set('planner.me',me);return render()}
+  const mb=t.closest('[data-me]');if(mb){if(meLocked)return status(`로그인한 계정(${myEmail})은 ${NAMES[me]}(으)로 정해져 있어요.`);me=mb.dataset.me;ls.set('planner.me',me);return render()}
+  const wb=t.closest('[data-whoami]');if(wb&&$('who-dlg').open){claimMe(wb.dataset.whoami);return}
   if(t.closest('[data-tf]')){todoF=t.closest('[data-tf]').dataset.tf;return renderTodo()}
   const sr=t.closest('[data-star]');if(sr){const x=S.todos.find(y=>y.id===sr.dataset.star);if(x)save('todos',{...x,pri:!x.pri});return}
   const tg=t.closest('[data-tgo]');if(tg){$('search-dlg').close();location.hash='todo';return}
+  const th=t.closest('[data-thread]');if(th){threadT=th.dataset.thread;$('thread-dlg').showModal();keepDrafts(drawThread);if(matchMedia('(hover:hover)').matches)$('th-body').querySelector('textarea')?.focus({preventScroll:true});return}
   const dt=t.closest('[data-deltodo]');if(dt)return remove('todos',dt.dataset.deltodo);
 });
 document.addEventListener('change',ev=>{
@@ -1025,7 +1109,8 @@ $('open-set').onclick=()=>{draft=structuredClone({colors:SET.colors,cats:SET.cat
 $('set-cancel').onclick=()=>$('set-dlg').close();
 $('set-dlg').addEventListener('close',()=>applyColors());
 /* 모든 팝업: 오른쪽 위 X, 바깥 탭하면 닫기 */
-document.querySelectorAll('dialog').forEach(d=>{
+$('who-dlg').addEventListener('cancel',e=>e.preventDefault());
+document.querySelectorAll('dialog:not(#who-dlg)').forEach(d=>{
   const x=document.createElement('button');x.type='button';x.className='dx';x.setAttribute('aria-label','닫기');
   x.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
   x.onclick=()=>d.close();d.prepend(x);
@@ -1083,7 +1168,7 @@ window.plannerConnect=a=>{
   clearTimeout(timer);
   if(!a){if(!started)fallback();return}
   if(db)return;
-  started=true;db=a;status('');
+  started=true;db=a;myEmail=a.email||'';status('');
   const unsynced=ls.get('planner.unsynced',false);
   COLS.forEach(col=>{let first=true;db.collection(col).onSnapshot(s=>{
     S[col]=s.docs.map(d=>({...d.data(),id:d.id}));
