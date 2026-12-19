@@ -542,7 +542,7 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
     <div><label style="margin-bottom:6px">공휴일 표시</label><div class="checks">
       <label class="ck"><input type="checkbox" id="set-hol-us"> 미국 공휴일</label>
       <label class="ck"><input type="checkbox" id="set-hol-school"> 학교 일정</label></div></div>
-    <div><label style="margin-bottom:6px">학교 일정 (방학·휴교일 등, 끝나는 날은 비워도 돼요)</label><div id="set-school" style="display:grid;gap:8px"></div>
+    <div hidden><label style="margin-bottom:6px">학교 일정 (방학·휴교일 등, 끝나는 날은 비워도 돼요)</label><div id="set-school" style="display:grid;gap:8px"></div>
       <button type="button" class="ghost" id="set-addschool" style="margin-top:8px">+ 학교 일정 추가</button>
       <p class="empty" style="margin-top:6px">학교 공식 2026-27 학사일정으로 채워 뒀어요. Early Release는 단축수업(12:15/12:30 하교)인 날이에요. 연방 공휴일은 미국 공휴일에 이미 나와요.</p></div>
     <div><label style="margin-bottom:6px">카테고리 (이름과 색)</label><div id="set-cats" style="display:grid;gap:8px"></div>
@@ -592,13 +592,16 @@ const themeOf=p=>({id:p.id,side:p.side,stx:p.stx,bg:p.bg,band:p.band,card:p.card
 // SCHOOL_VER를 올리면 저장된 학교 일정이 이 목록으로 새로 바뀜.
 const SCHOOL_VER=2;
 const SCHOOL_DEF=[['Staff Prep Day','2026-08-12',''],['First Day of School','2026-08-13',''],['Back to School Night (MS)','2026-09-09',''],['Back to School Night (ES)','2026-09-10',''],['Parent-Teacher Conferences · Early Release','2026-10-14','2026-10-16'],['End of Trimester 1 · Early Release','2026-11-06',''],['Thanksgiving Break','2026-11-23','2026-11-27'],['Winter Break','2026-12-18','2027-01-01'],['Parent-Teacher Conferences · Early Release','2027-02-02','2027-02-04'],['Lincoln Day (No School)','2027-02-08',''],['End of Trimester 2 · Early Release','2027-03-01',''],['Open House (MS)','2027-03-10',''],['Cesar Chavez Day (No School)','2027-03-25','2027-03-26'],['Spring Break','2027-03-29','2027-04-02'],['Open House (ES)','2027-04-07',''],['End-of-Year Prep · Early Release','2027-05-28',''],['Last Day of School · Promotion · Early Release','2027-06-04','']].map(([name,start,end],i)=>({id:'s'+i,name,start,end}));
-const DEF={schoolVer:SCHOOL_VER,wx:{name:'Los Angeles',lat:34.05,lon:-118.24,unit:'f'},days:[],hol:{us:true,school:true},school:SCHOOL_DEF,colors:{justin:'#4f74c8',heeju:'#d0607a',both:'#5d8f6e'},theme:themeOf(PRESETS[0]),
+// 생일·기념일 처음 값. DAYS_VER를 올리면 저장된 목록이 이걸로 바뀜. (생일 연도는 표시 안 됨)
+const DAYS_VER=1,DAYS_DEF=[{id:'d1',name:'Justin',kind:'bday',date:''},{id:'d2',name:'Heeju',kind:'bday',date:''},{id:'d3',name:'사귄 날',kind:'anniv',date:''}];
+const DEF={schoolVer:SCHOOL_VER,daysVer:DAYS_VER,wx:{name:'Los Angeles',lat:34.05,lon:-118.24,unit:'f'},days:DAYS_DEF,hol:{us:true,school:true},school:SCHOOL_DEF,colors:{justin:'#4f74c8',heeju:'#d0607a',both:'#5d8f6e'},theme:themeOf(PRESETS[0]),
   cats:[{id:'work',name:'Work',color:'#4a6cf7'},{id:'family',name:'Family',color:'#f08c2e'},{id:'church',name:'Church',color:'#8a5cd6'},{id:'us',name:'Us',color:'#0e9a7f'},{id:'wedding',name:'Wedding',color:'#d94f8a'},{id:'etc',name:'기타',color:'#8a8f9e'}],
   weddingDate:''};
 const HEX=/^#[0-9a-f]{6}$/i,hex=(c,f)=>HEX.test(c||'')?c:f;
 // 예전 설정(테마 없음)은 새 기본 테마와 사람 색으로 시작
 const merge=d=>{d=d||{};const o={...structuredClone(DEF),...d};if(!d.theme){o.theme=structuredClone(DEF.theme);o.colors=structuredClone(DEF.colors)}
-  if((d.schoolVer||0)<SCHOOL_VER){o.school=structuredClone(SCHOOL_DEF);o.schoolVer=SCHOOL_VER}return o};
+  if((d.schoolVer||0)<SCHOOL_VER){o.school=structuredClone(SCHOOL_DEF);o.schoolVer=SCHOOL_VER}
+  if((d.daysVer||0)<DAYS_VER){o.days=structuredClone(DAYS_DEF);o.daysVer=DAYS_VER}return o};
 let SET=merge(ls.get('planner.settings',null));
 const PALETTE=['#2f5bea','#4a6cf7','#0ea5e9','#0e9a7f','#4caf50','#e0a100','#f08c2e','#e5476d','#d94f8a','#8a5cd6','#6b4f3a','#8a8f9e'];
 function applyColors(colors=SET.colors,theme=SET.theme){const r=document.documentElement.style;
