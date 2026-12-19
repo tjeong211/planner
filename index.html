@@ -100,8 +100,20 @@ body:has(section[data-view=wedding].on) .fab,body:has(section[data-view=todo].on
 .sels{display:flex;gap:8px;flex-wrap:wrap}
 .sel{position:relative;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mute)}
 .sel span{padding-left:4px}
-.sel select{appearance:none;min-height:44px;min-width:140px;padding:0 38px 0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/16px;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
-.sel select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pick{position:relative}
+.pbtn{display:flex;align-items:center;gap:8px;min-height:44px;min-width:150px;padding:0 12px 0 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;width:100%}
+.pbtn .chev{margin-left:auto;width:16px;height:16px;color:var(--mute);transition:transform .15s}
+.pbtn[aria-expanded=true]{border-color:var(--acc)}.pbtn[aria-expanded=true] .chev{transform:rotate(180deg)}
+.plist{position:absolute;top:calc(100% + 6px);right:0;z-index:40;min-width:100%;width:max-content;max-width:260px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 18px 40px -18px #0006;display:grid;gap:2px}
+.plist[hidden]{display:none}
+@media(prefers-reduced-motion:no-preference){.plist:not([hidden]){animation:pop .15s ease-out}}
+.popt{display:flex;align-items:center;gap:10px;border:0;background:none;padding:9px 10px;border-radius:10px;text-align:left;color:var(--ink);cursor:pointer;white-space:nowrap}
+.popt:hover,.popt:focus-visible{background:color-mix(in srgb,var(--band) 60%,transparent);outline:none}
+.popt[aria-selected=true]{background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.popt .ck2{margin-left:auto;width:16px;height:16px;color:var(--acc);visibility:hidden}.popt[aria-selected=true] .ck2{visibility:visible}
+.av{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font:700 11px var(--f);flex:none}
+.av.all{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}.av.all .ic{width:15px;height:15px}
+.cdot{width:14px;height:14px;border-radius:50%;flex:none;margin:0 5px;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 0%,transparent)}
 .sample{font-size:13px;color:var(--mute);margin-top:28px}
 .tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 9px;border-radius:20px;color:#fff;white-space:nowrap;background:var(--c)}
 .justin{--c:var(--j);--t:var(--jt)}.heeju{--c:var(--h);--t:var(--ht)}.both{--c:var(--b);--t:var(--bt)}
@@ -327,9 +339,9 @@ form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);bord
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;color:var(--mute)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:no-preference){.day,.ev,.btn,nav a{transition:background .15s}}
 /* ---- 제목 폰트: 도현 ---- */
-.sel select{font-size:17px}.sel span{font-size:13px}
+.pbtn,.popt{font-size:17px}.sel>span{font-size:13px}
 .mode button,#c-today{font-size:17px}
-h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.sel select,.sel span,.mode button,#c-today{font-family:"Do Hyeon",var(--f);font-weight:400!important;letter-spacing:0}
+h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode button,#c-today{font-family:"Do Hyeon",var(--f);font-weight:400!important;letter-spacing:0}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -386,8 +398,8 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.sel select,.sel span,.mode butt
   <section data-view="calendar">
     <div class="head"><h2>캘린더</h2>
       <div class="sels">
-        <label class="sel"><span>대상</span><select id="c-who" aria-label="대상"></select></label>
-        <label class="sel"><span>카테고리</span><select id="c-catsel" aria-label="카테고리"></select></label>
+        <div class="sel"><span id="l-who">대상</span><div class="pick" id="p-who"></div></div>
+        <div class="sel"><span id="l-cat">카테고리</span><div class="pick" id="p-cat"></div></div>
       </div>
     </div>
     <div class="month">
@@ -679,10 +691,13 @@ function renderToday(){
   $('t-tmr').innerHTML=tm.map(e=>evRow(e)).join('')||'<p class="empty">내일 일정이 없어요</p>';
 }
 function renderCal(){
-  const opt=(v,t,cur)=>`<option value="${esc(v)}"${cur===v?' selected':''}>${esc(t)}</option>`;
-  $('c-who').innerHTML=['all','justin','heeju','both'].map(k=>opt(k,k==='all'?'전체':NAMES[k],calF)).join('');
+  const AV={justin:'J',heeju:'희',both:'우'};
+  drawPick('who','l-who',['all','justin','heeju','both'].map(k=>({v:k,t:k==='all'?'전체':NAMES[k],
+    ic:k==='all'?`<span class="av all" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M21.5 20a6.5 6.5 0 0 0-4-6"/></svg></span>`:`<span class="av" aria-hidden="true" style="background:var(--${k==='justin'?'j':k==='heeju'?'h':'b'})">${AV[k]}</span>`})),calF);
   if(catF!=='all'&&!SET.cats.some(c=>c.id===catF))catF='all';
-  $('c-catsel').innerHTML=opt('all','모든 카테고리',catF)+SET.cats.map(c=>opt(c.id,c.name,catF)).join('');
+  const cc=SET.cats.map(c=>hex(c.color,'#888'));
+  drawPick('cat','l-cat',[{v:'all',t:'모든 카테고리',ic:`<i class="cdot" aria-hidden="true" style="background:conic-gradient(${cc.length?cc.map((c,i)=>`${c} ${i/cc.length*360}deg ${(i+1)/cc.length*360}deg`).join(','):'#888 0 360deg'})"></i>`},
+    ...SET.cats.map(c=>({v:c.id,t:c.name,ic:`<i class="cdot" aria-hidden="true" style="background:${hex(c.color,'#888')}"></i>`}))],catF);
   const y=calMonth.getFullYear(),m=calMonth.getMonth(),t=ymd(new Date());
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===calMode));
   $('c-grid').hidden=calMode!=='month';$('c-week').hidden=calMode!=='week';
@@ -700,6 +715,13 @@ function renderCal(){
   $('c-grid').innerHTML=h;
   drawDay();
 }
+const CHEV='<svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',CHK='<svg class="ic ck2" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>';
+function drawPick(key,lab,items,cur){
+  const box=$('p-'+key),open=box.querySelector('.plist:not([hidden])'),sel=items.find(o=>o.v===cur)||items[0];
+  box.innerHTML=`<button type="button" class="pbtn" data-pick="${key}" aria-haspopup="listbox" aria-expanded="${!!open}" aria-labelledby="${lab} pb-${key}"><span id="pb-${key}" style="display:contents">${sel.ic}${esc(sel.t)}</span>${CHEV}</button>
+    <div class="plist" role="listbox" aria-labelledby="${lab}"${open?'':' hidden'}>${items.map(o=>`<button type="button" class="popt" role="option" aria-selected="${o.v===cur}" data-pv="${key}:${esc(o.v)}">${o.ic}${esc(o.t)}${CHK}</button>`).join('')}</div>`;
+}
+const closePicks=()=>document.querySelectorAll('.pick').forEach(p=>{p.querySelector('.plist')?.setAttribute('hidden','');p.querySelector('.pbtn')?.setAttribute('aria-expanded','false')});
 function renderWeek(t){
   const s=parse(selDay);s.setDate(s.getDate()-s.getDay());
   const e=new Date(s.getFullYear(),s.getMonth(),s.getDate()+6);
@@ -792,6 +814,11 @@ $('e-form').addEventListener('submit',ev=>{
 /* ---- clicks ---- */
 document.addEventListener('click',ev=>{
   const t=ev.target;
+  const pk=t.closest('[data-pick]');
+  if(pk){const l=pk.nextElementSibling,was=!l.hidden;closePicks();if(!was){l.hidden=false;pk.setAttribute('aria-expanded','true');l.querySelector('[aria-selected=true]')?.focus()}return}
+  const pv=t.closest('[data-pv]');
+  if(pv){const [k,v]=pv.dataset.pv.split(':');if(k==='who')calF=v;else catF=v;closePicks();renderCal();$('p-'+k).querySelector('.pbtn').focus();return}
+  if(!t.closest('.pick'))closePicks();
   const add=t.closest('[data-add]');if(add){if($('day-dlg').open)$('day-dlg').close();return openEv(null,{owner:add.dataset.add||undefined,date:add.dataset.date})}
   const e=t.closest('[data-ev]');if(e){if($('day-dlg').open)$('day-dlg').close();if($('search-dlg').open)$('search-dlg').close();location.hash='event-'+encodeURIComponent(e.dataset.ev);return}
   if(t.closest('[data-back]')){location.hash='calendar';return}
@@ -808,8 +835,6 @@ document.addEventListener('click',ev=>{
   const dt=t.closest('[data-deltodo]');if(dt)return remove('todos',dt.dataset.deltodo);
 });
 document.addEventListener('change',ev=>{
-  if(ev.target.id==='c-who'){calF=ev.target.value;return renderCal()}
-  if(ev.target.id==='c-catsel'){catF=ev.target.value;return renderCal()}
   const c=ev.target.closest('[data-todo]');if(!c)return;
   const x=S.todos.find(y=>y.id===c.dataset.todo);if(x)save('todos',{...x,done:c.checked,doneAt:c.checked?Date.now():null});
 });
@@ -844,7 +869,11 @@ function runSearch(){
 const openSearch=()=>{$('search-dlg').showModal();$('q').select();runSearch()};
 $('open-search').onclick=openSearch;$('q-close').onclick=()=>$('search-dlg').close();
 $('q').addEventListener('input',runSearch);
-document.addEventListener('keydown',ev=>{if(document.querySelector('dialog[open]'))return;
+document.addEventListener('keydown',ev=>{
+  const pl=document.querySelector('.plist:not([hidden])');
+  if(pl){if(ev.key==='Escape'){ev.preventDefault();const b=pl.previousElementSibling;closePicks();b.focus();return}
+    if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ev.preventDefault();const o=[...pl.querySelectorAll('.popt')],i=o.indexOf(document.activeElement);o[(i+(ev.key==='ArrowDown'?1:-1)+o.length)%o.length].focus();return}}
+  if(document.querySelector('dialog[open]'))return;
   if((ev.key==='/'&&!/input|textarea|select/i.test(ev.target.tagName))||((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='k')){ev.preventDefault();openSearch()}});
 
 /* ---- 앱 설치 ---- */
