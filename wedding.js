@@ -100,7 +100,7 @@ window.Wedding = (() => {
           <button class="ghost" data-dhide="${P.esc(id)}">${d.hidden ? '다시 보이기' : '숨기기'}</button></div>
       </div>
       ${sec('후보', V.length, V.map(x => `<div class="row"><span class="grow"><b>${P.esc(x.name)}</b> <small class="empty">${x.price ? '$' + money(x.price) : ''}</small></span><span class="vstag vs-${vst(x)}">${VST[vst(x)]}</span>${safeLink(x.link) ? `<a href="${P.esc(safeLink(x.link))}" target="_blank" rel="noopener">링크</a>` : ''}</div>`).join(''), 'vendors')}
-      ${sec('예산', B.length, B.map(x => `<div class="row"><span class="grow">${P.esc(x.item)}</span><small class="empty">예상 $${money(x.est)} · 실제 $${money(x.actual)}</small></div>`).join(''), 'budget')}
+      ${sec('예산', B.length, B.map(x => `<div class="row"><span class="grow">${P.esc(x.item)}</span><small class="empty">계획 ${usd(planC(x))} · 견적 ${usd(quoteC(x))} · 실제 ${usd(actualC(x))}</small></div>`).join('') + (d.alloc ? `<p class="empty">배분 ${usd(allocC(d))} · 쓴 돈(실제/견적/계획) ${usd(sum(B, effC))}</p>` : ''), 'budget')}
       ${sec('체크리스트', T.length, T.map(x => `<div class="row${x.done ? ' done' : ''}"><input type="checkbox" data-wtoggle="${P.esc(x.id)}" ${x.done ? 'checked' : ''} aria-label="완료"><span class="grow">${P.esc(x.text)}</span>${x.due ? `<small class="empty">${P.esc(P.label(x.due))}</small>` : ''}</div>`).join(''), 'check')}
       ${sec('준비 항목', I.length, I.map(x => `<div class="row"><span class="grow">${P.esc(x.text)}${x.note ? ` <small class="empty">· ${P.esc(x.note)}</small>` : ''}</span><small class="empty">${IST[x.status || 'todo']}</small></div>`).join(''), 'items')}
       ${sec('자료', N.length, N.map(x => `<div class="row"><span class="grow">${P.esc(x.title)}</span>${safeLink(x.link) ? `<a href="${P.esc(safeLink(x.link))}" target="_blank" rel="noopener">링크</a>` : ''}</div>`).join(''), 'notes')}
@@ -179,21 +179,92 @@ window.Wedding = (() => {
     <select name="period" aria-label="시기">${PERIODS.map(p => `<option>${p}</option>`).join('')}</select>
     ${ownerSel('owner', 'both')}${decField()}<input type="date" name="due" aria-label="마감일"><button class="btn">추가</button></form>`;
 
-  function budget() {
-    const l = P.S.wbudget.filter(x => passF(x, 'wbudget')), est = l.reduce((s, x) => s + (+x.est || 0), 0), act = l.reduce((s, x) => s + (+x.actual || 0), 0);
-    return `<div class="wnums"><div><small>예상 합계</small><b>$${money(est)}</b></div><div><small>실제 합계</small><b>$${money(act)}</b></div>
-      <div><small>차이</small><b class="${act > est ? 'over' : ''}">${act > est ? '+' : ''}$${money(act - est)}</b></div></div>
-      <div class="card"><table class="wtable stack"><thead><tr><th>항목</th><th>예상</th><th>실제</th><th>지급일 (선택)</th><th></th></tr></thead><tbody>
-      ${l.map(x => `<tr><td data-l="항목">${P.esc(x.item)}<br>${decPick('wbudget', x)}</td><td data-l="예상">$${money(x.est)}</td><td data-l="실제">$${money(x.actual)}</td>
-        <td data-l="지급일"><div class="pays">${[['dep', '계약금'], ['bal', '잔금']].map(([k, n]) => `<span class="pay"><small>${n}</small>
-          <input type="date" data-wpay="${P.esc(x.id)}:${k}Date" value="${P.esc(x[k + 'Date'] || '')}" aria-label="${P.esc(x.item)} ${n} 날짜">
-          <input type="number" min="0" placeholder="$" data-wpay="${P.esc(x.id)}:${k}Amt" value="${P.esc(x[k + 'Amt'] || '')}" aria-label="${P.esc(x.item)} ${n} 금액"></span>`).join('')}</div></td>
-        <td><button class="x" data-wdel="wbudget:${P.esc(x.id)}" aria-label="삭제">×</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty">항목을 추가해 보세요 (예: 장소, 사진, 음식)</td></tr>'}
-      </tbody></table>
-      <form class="add" data-wform="wbudget"><input type="text" name="item" placeholder="항목" aria-label="항목" required>${decField()}
-      <input type="number" name="est" placeholder="예상 금액" aria-label="예상 금액" min="0"><input type="number" name="actual" placeholder="실제 금액" aria-label="실제 금액" min="0"><button class="btn">추가</button></form>
-      <p class="empty">계약금·잔금 날짜를 넣으면 캘린더와 오늘 탭에 💸로 보여요. 통화는 달러($)예요.</p></div>`;
+  /* ---- 예산 ----
+     금액은 모두 센트 단위 정수로 저장·계산 (소수점 오차 없음)
+     wbudget/{id}: { item, dec, planC, quoteC, actualC, pays:[{id,kind,amtC,date,paid,payer}],
+                     contact:{name,phone,email}, contractDate, refund, contractUrl, vendor }
+     예전 항목: est → 계획, actual → 실제, quote → 견적, 계약금/잔금(depDate·depAmt·balDate·balAmt) → 지급 2건 (읽을 때만 바꿔 보여줌, 옛 값은 그대로 둠)
+     총예산: settings.wTotalC / 결정 항목별 배분: wdecisions.alloc = { mode:'amt'|'pct', c, pct } */
+  const toC = v => { const n = parseFloat(String(v ?? '').replace(/[,$\s]/g, '')); return isNaN(n) ? 0 : Math.round(n * 100); };
+  const usd = c => (c < 0 ? '-' : '') + '$' + (Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
+  const inC = c => c ? (c / 100).toFixed(c % 100 ? 2 : 0) : '';
+  const PKIND = { dep: '계약금', mid: '중도금', bal: '잔금', etc: '기타' };
+  const PAYER = { justin: 'Justin', heeju: 'Heeju', family: '양가', etc: '기타' };
+  const planC = x => x.planC ?? toC(x.est), quoteC = x => x.quoteC ?? toC(x.quote), actualC = x => x.actualC ?? toC(x.actual);
+  const effC = x => actualC(x) || quoteC(x) || planC(x);
+  const pays = x => x.pays || [['dep', x.depDate, x.depAmt], ['bal', x.balDate, x.balAmt]].filter(([, d, a]) => d || +a).map(([kind, date, a]) => ({ id: kind, kind, amtC: toC(a), date: date || '', paid: false, payer: '' }));
+  const totalC = () => P.SET.wTotalC || 0;
+  const allocC = d => { const a = d.alloc; if (!a) return 0; return a.mode === 'pct' ? Math.round(totalC() * (+a.pct || 0) / 100) : (a.c || 0); };
+  const sum = (l, f) => l.reduce((t, x) => t + f(x), 0);
+  let bOpen = new Set();
+
+  function budgetSummary() {
+    const l = P.S.wbudget, T = totalC(), used = sum(l, actualC), eff = sum(l, effC), plan = eff - used, left = T - eff;
+    const w = v => T ? Math.max(0, Math.min(100, v / T * 100)) : 0;
+    return `<div class="card bsum"><div class="btot"><label>총예산 <span class="money">$<input type="text" inputmode="decimal" data-btotal value="${inC(T)}" placeholder="예: 20000" aria-label="총예산"></span></label>
+        <small class="empty">남은 예산 = 총예산 − (실제, 없으면 견적, 없으면 계획)</small></div>
+      <div class="bbar" role="img" aria-label="사용 ${usd(used)}, 예정 ${usd(plan)}, 남음 ${usd(left)}"><i class="u" style="width:${w(used)}%"></i><i class="p" style="width:${w(Math.max(0, Math.min(plan, T - used)))}%"></i></div>
+      <div class="blegend"><span><i class="u"></i>사용 <b>${usd(used)}</b></span><span><i class="p"></i>예정 <b>${usd(plan)}</b></span><span><i class="l"></i>남음 <b class="${left < 0 ? 'over' : ''}">${usd(left)}</b></span></div></div>`;
   }
+
+  function allocTable() {
+    const ds = decs().filter(d => !d.hidden), T = totalC();
+    const rowFor = (name, items, d) => { const a = d ? allocC(d) : 0, e = sum(items, effC);
+      return `<tr><th scope="row">${P.esc(name)}</th>
+        <td>${d ? `<span class="alloc"><select data-bamode="${P.esc(d.id)}" aria-label="배분 방식"><option value="amt" ${d.alloc?.mode !== 'pct' ? 'selected' : ''}>$</option><option value="pct" ${d.alloc?.mode === 'pct' ? 'selected' : ''}>%</option></select><input type="text" inputmode="decimal" data-baval="${P.esc(d.id)}" value="${d.alloc?.mode === 'pct' ? (d.alloc.pct ?? '') : inC(d.alloc?.c || 0)}" aria-label="${P.esc(name)} 배분"></span>${d.alloc?.mode === 'pct' && T ? `<small class="empty">${usd(a)}</small>` : ''}` : '-'}</td>
+        <td>${usd(sum(items, planC))}</td><td>${usd(sum(items, quoteC))}</td><td>${usd(sum(items, actualC))}</td>
+        <td class="${a && e > a ? 'over' : ''}">${a ? usd(a - e) : '-'}</td></tr>`; };
+    const un = P.S.wbudget.filter(x => !decName(decOf(x, 'wbudget')));
+    const aSum = sum(ds, allocC);
+    return `<details class="card balloc" ${T && innerWidth > 600 ? 'open' : ''}><summary><h3>결정 항목별 배분 <small class="empty">배분 합계 ${usd(aSum)}${T ? ' / 총예산 ' + usd(T) : ''}</small></h3></summary>
+      <div class="vtwrap"><table class="btable"><thead><tr><th>결정 항목</th><th>배분</th><th>계획</th><th>견적</th><th>실제</th><th>배분 대비 남음</th></tr></thead><tbody>
+      ${ds.map(d => rowFor(d.name, P.S.wbudget.filter(x => decOf(x, 'wbudget') === d.id), d)).join('')}
+      ${un.length ? rowFor('미분류', un, null) : ''}</tbody></table></div>
+      ${aSum > T && T ? '<p class="over">배분 합계가 총예산보다 많아요.</p>' : ''}</details>`;
+  }
+
+  function bcard(x) {
+    const p = planC(x), q = quoteC(x), a = actualC(x), e = effC(x), over = p && e > p, ps = pays(x), open = bOpen.has(x.id), c = x.contact || {};
+    const paidC = sum(ps.filter(y => y.paid), y => y.amtC || 0);
+    return `<div class="card bcard${over ? ' isover' : ''}">
+      <div class="bhead"><input class="bname" data-bset="${P.esc(x.id)}:item" value="${P.esc(x.item || '')}" aria-label="항목 이름">${decPick('wbudget', x)}
+        ${window.Social ? `<button type="button" class="cbtn" data-thread="wbudget/${P.esc(x.id)}" aria-label="댓글·반응">${Social.badge('wbudget/' + x.id) || '<span class="cbadge none">💬</span>'}</button>` : ''}
+        <button class="x" data-wdel="wbudget:${P.esc(x.id)}" aria-label="삭제">×</button></div>
+      <div class="bamts">${[['planC', '계획', p], ['quoteC', '견적', q], ['actualC', '실제 지출', a]].map(([k, n, v]) => `<label><small>${n}</small><span class="money${k !== 'planC' && over && v === e ? ' over' : ''}">$<input type="text" inputmode="decimal" data-bamt="${P.esc(x.id)}:${k}" value="${inC(v)}" placeholder="0" aria-label="${n}"></span></label>`).join('')}</div>
+      ${over ? `<p class="over">계획보다 ${usd(e - p)} 많아요</p>` : ''}
+      <div class="bpays"><small class="empty">지급 ${ps.length}건 · 완료 ${usd(paidC)} / ${usd(sum(ps, y => y.amtC || 0))}</small>
+        ${ps.map(y => `<div class="bpay${y.paid ? ' paid' : ''}">
+          <input type="checkbox" data-bpay="${P.esc(x.id)}:${P.esc(y.id)}:paid" ${y.paid ? 'checked' : ''} aria-label="지급 완료">
+          <select data-bpay="${P.esc(x.id)}:${P.esc(y.id)}:kind" aria-label="구분">${Object.entries(PKIND).map(([k, n]) => `<option value="${k}" ${y.kind === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
+          <span class="money">$<input type="text" inputmode="decimal" data-bpay="${P.esc(x.id)}:${P.esc(y.id)}:amtC" value="${inC(y.amtC)}" aria-label="금액"></span>
+          <input type="date" data-bpay="${P.esc(x.id)}:${P.esc(y.id)}:date" value="${P.esc(y.date || '')}" aria-label="예정일">
+          <select data-bpay="${P.esc(x.id)}:${P.esc(y.id)}:payer" aria-label="누가 냄"><option value="">누가?</option>${Object.entries(PAYER).map(([k, n]) => `<option value="${k}" ${y.payer === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
+          <button class="x" data-bpdel="${P.esc(x.id)}:${P.esc(y.id)}" aria-label="지급 삭제">×</button></div>`).join('')}
+        <button class="ghost sm" data-bpadd="${P.esc(x.id)}">+ 지급 추가</button></div>
+      <details class="bmore" ${open ? 'open' : ''} data-bmore="${P.esc(x.id)}"><summary>업체 · 계약 정보${c.name || c.phone || x.contractDate ? ' ✓' : ''}</summary>
+        <div class="bgrid">
+          <label><small>담당자</small><input data-bc="${P.esc(x.id)}:name" value="${P.esc(c.name || '')}"></label>
+          <label><small>전화</small><input type="tel" data-bc="${P.esc(x.id)}:phone" value="${P.esc(c.phone || '')}"></label>
+          <label><small>이메일</small><input type="email" data-bc="${P.esc(x.id)}:email" value="${P.esc(c.email || '')}"></label>
+          <label><small>계약일</small><input type="date" data-bset="${P.esc(x.id)}:contractDate" value="${P.esc(x.contractDate || '')}"></label>
+          <label class="wide"><small>계약서 링크 (Google Drive 등)</small><input type="url" data-bset="${P.esc(x.id)}:contractUrl" value="${P.esc(x.contractUrl || '')}" placeholder="https://"></label>
+          <label class="wide"><small>취소·환불 규정</small><textarea rows="2" data-bset="${P.esc(x.id)}:refund">${P.esc(x.refund || '')}</textarea></label>
+        </div>${safeLink(x.contractUrl) ? `<a href="${P.esc(safeLink(x.contractUrl))}" target="_blank" rel="noopener">계약서 열기</a>` : ''}</details>
+    </div>`;
+  }
+
+  function budget() {
+    const l = P.S.wbudget.filter(x => passF(x, 'wbudget'));
+    return budgetSummary() + allocTable()
+      + `<div class="card" style="margin-bottom:12px"><h3>예산 항목 추가</h3><form class="add" data-wform="wbudget"><input type="text" name="item" placeholder="항목 (예: 장소 대관)" aria-label="항목" required>${decField()}
+        <input type="text" inputmode="decimal" name="plan" placeholder="계획 금액 $" aria-label="계획 금액"><button class="btn">추가</button></form></div>`
+      + (l.map(bcard).join('') || '<p class="empty">항목을 추가해 보세요 (예: 장소, 사진, 음식)</p>')
+      + `<p class="empty">지급 예정일은 캘린더와 오늘 탭에 💸로 보여요. 금액은 달러($)예요.</p>`;
+  }
+  // 캘린더용: 지급 예정
+  const payDues = () => (P ? P.S.wbudget : []).flatMap(x => pays(x).filter(y => y.date).map(y => ({ id: x.id + ':' + y.id, date: y.date, paid: !!y.paid,
+    title: `💸 ${x.item} ${PKIND[y.kind] || ''}${y.amtC ? ' ' + usd(y.amtC) : ''}${y.paid ? ' ✓' : ''}` })));
+  const updPays = (x, fn) => P.save('wbudget', { ...x, pays: fn(pays(x).map(y => ({ ...y }))) });
 
   /* ---- 후보 비교 ----
      wvendors/{id}: { name, link, photo, price(견적), vals{기준id:값}, pros, cons, note, rates{justin,heeju}, vstatus, meetDate, dec }
@@ -311,7 +382,7 @@ window.Wedding = (() => {
       others.forEach(y => P.save('wvendors', { ...y, vstatus: 'out', chosen: false }));
     const bid = 'vb-' + x.id;
     if (!P.S.wbudget.some(y => y.id === bid))
-      P.save('wbudget', { id: bid, item: (d ? d.name + ' · ' : '') + x.name, dec: did || '', vendor: x.id, quote: x.price || '', by: P.me(), at: Date.now() });
+      P.save('wbudget', { id: bid, item: (d ? d.name + ' · ' : '') + x.name, dec: did || '', vendor: x.id, quoteC: toC(x.price), planC: 0, actualC: 0, pays: [], by: P.me(), at: Date.now() });
     P.status?.(`"${x.name}" 확정! 예산 탭에 항목을 만들었어요.`);
   }
   // 캘린더용: 상담 예정일 (탈락 제외)
@@ -373,6 +444,8 @@ window.Wedding = (() => {
         return;
       }
       if (b('data-wdel')) { const [col, id] = b('data-wdel').dataset.wdel.split(':'); return P.remove(col, id); }
+      if (b('data-bpadd')) { const x = P.S.wbudget.find(y => y.id === b('data-bpadd').dataset.bpadd); if (x) updPays(x, l => [...l, { id: 'p' + Date.now().toString(36), kind: l.length ? 'bal' : 'dep', amtC: 0, date: '', paid: false, payer: '' }]); return; }
+      if (b('data-bpdel')) { const [id, pid] = b('data-bpdel').dataset.bpdel.split(':'), x = P.S.wbudget.find(y => y.id === id); if (x) updPays(x, l => l.filter(y => y.id !== pid)); return; }
       if (b('data-vchoose')) { const x = P.S.wvendors.find(y => y.id === b('data-vchoose').dataset.vchoose); if (x) choose(x); return; }
       if (b('data-vunchoose')) { const x = P.S.wvendors.find(y => y.id === b('data-vunchoose').dataset.vunchoose); if (!x) return;
         P.save('wvendors', { ...x, vstatus: 'look', chosen: false }); const d = P.S.wdecisions.find(y => y.id === decOf(x, 'wvendors'));
@@ -387,6 +460,18 @@ window.Wedding = (() => {
     root.addEventListener('change', ev => {
       const t = ev.target;
       if (t.matches('[data-decf]')) { decF = t.value; return render(P); }
+      if (t.matches('[data-btotal]')) return P.saveSettings({ wTotalC: toC(t.value) });
+      if (t.dataset.bamode || t.dataset.baval) { const id = t.dataset.bamode || t.dataset.baval, d = P.S.wdecisions.find(y => y.id === id); if (!d) return;
+        const a = { mode: 'amt', c: 0, pct: '', ...(d.alloc || {}) };
+        if (t.dataset.bamode) { a.mode = t.value; } else if (a.mode === 'pct') a.pct = String(parseFloat(t.value) || ''); else a.c = toC(t.value);
+        return P.save('wdecisions', { ...d, alloc: a }); }
+      if (t.dataset.bamt) { const [id, k] = t.dataset.bamt.split(':'), x = P.S.wbudget.find(y => y.id === id); if (!x) return;
+        // 처음 고칠 때 옛 값(est/actual/quote)을 새 필드로 함께 옮겨 둠
+        return P.save('wbudget', { ...x, planC: planC(x), quoteC: quoteC(x), actualC: actualC(x), [k]: toC(t.value) }); }
+      if (t.dataset.bset) { const [id, k] = t.dataset.bset.split(':'), x = P.S.wbudget.find(y => y.id === id); if (x) P.save('wbudget', { ...x, [k]: k === 'item' ? (t.value.trim() || x.item) : t.value.trim() }); return; }
+      if (t.dataset.bc) { const [id, k] = t.dataset.bc.split(':'), x = P.S.wbudget.find(y => y.id === id); if (x) P.save('wbudget', { ...x, contact: { ...(x.contact || {}), [k]: t.value.trim() } }); return; }
+      if (t.dataset.bpay) { const [id, pid, k] = t.dataset.bpay.split(':'), x = P.S.wbudget.find(y => y.id === id); if (!x) return;
+        return updPays(x, l => l.map(y => y.id === pid ? { ...y, [k]: k === 'paid' ? t.checked : k === 'amtC' ? toC(t.value) : t.value } : y)); }
       if (t.matches('[data-vshowout]')) { showOut = t.checked; return render(P); }
       if (t.dataset.vset) { const [id, k] = t.dataset.vset.split(':'), x = P.S.wvendors.find(y => y.id === id); if (!x) return;
         const v = t.value.trim(), patch = { [k]: v };
@@ -406,6 +491,7 @@ window.Wedding = (() => {
       if (t.dataset.wimemo) { const x = P.S.witems.find(y => y.id === t.dataset.wimemo); if (x) P.save('witems', { ...x, note: t.value.trim() }); }
       if (t.dataset.wstatus) { const x = P.S.wguests.find(y => y.id === t.dataset.wstatus); if (x) P.save('wguests', { ...x, status: t.value }); }
     });
+    root.addEventListener('toggle', ev => { const d = ev.target; if (d.dataset?.bmore) d.open ? bOpen.add(d.dataset.bmore) : bOpen.delete(d.dataset.bmore); }, true);
     root.addEventListener('submit', ev => {
       const ca = ev.target.closest('[data-cadd]');
       if (ca) { ev.preventDefault(); const d = P.S.wdecisions.find(y => y.id === ca.dataset.cadd), name = ca.name.value.trim(); if (d && name) saveCrit(d, [...critsOf(d), { id: 'c' + Date.now().toString(36), name, better: '', num: false }]); return; }
@@ -415,6 +501,7 @@ window.Wedding = (() => {
       new FormData(f).forEach((v, k) => item[k] = String(v).trim());
       if (f.dataset.wform === 'wtasks') { item.done = false; item.dueManual = !!item.due; if (!item.due) item.due = autoDue(item.period, P.SET.weddingDate); }
       if (f.dataset.wform === 'witems') { item.status = 'todo'; item.owner = 'both'; }
+      if (f.dataset.wform === 'wbudget') { item.planC = toC(item.plan); delete item.plan; Object.assign(item, { quoteC: 0, actualC: 0, pays: [] }); }
       if (f.dataset.wform === 'wvendors') Object.assign(item, { vstatus: 'look', rates: {}, vals: {} });
       if (f.dataset.wform === 'wdecisions') Object.assign(item, { status: 'todo', owner: 'both', due: '', memo: '', hidden: false, order: P.S.wdecisions.length });
       P.save(f.dataset.wform, item);
@@ -424,5 +511,5 @@ window.Wedding = (() => {
   const go = k => { if (k.startsWith('dec:')) { decOpen = k.slice(4); return; } decOpen = ''; if (SUBS.some(s => s[0] === k)) sub = k; };
   // 캘린더용: 결정 기한 (확정·숨김 제외)
   const decDues = () => (P ? P.S.wdecisions : []).filter(d => d.due && d.status !== 'done' && !d.hidden);
-  return { cols, render, go, decDues, meets };
+  return { cols, render, go, decDues, meets, payDues };
 })();

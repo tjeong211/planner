@@ -434,6 +434,33 @@ form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);bord
 .wcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .wcard{background:var(--card);border-radius:18px;padding:14px;display:grid;gap:6px;border:2px solid transparent}
 .wcard.chosen,.wcard.vs-chosen{border-color:var(--b)}
+/* 예산 */
+.over{color:var(--h)!important;font-weight:700}
+.money{display:inline-flex;align-items:center;gap:3px;font-weight:700}
+.money input{min-height:40px;width:100%;min-width:0;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--bg);color:var(--ink);font-size:16px;font-weight:600}
+.money.over input{border-color:var(--h);color:var(--h)}
+.bsum{display:grid;gap:12px;margin-bottom:12px}
+.btot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}.btot label{display:flex;align-items:center;gap:8px;font-size:16px;color:var(--ink);font-weight:700}.btot .money input{width:150px;font-size:20px}
+.bbar{height:16px;border-radius:8px;background:var(--line);overflow:hidden;display:flex}.bbar i{display:block;height:100%}
+.bbar .u,.blegend .u{background:var(--acc2)}.bbar .p,.blegend .p{background:color-mix(in srgb,var(--acc2) 40%,var(--card))}.blegend .l{background:var(--line)}
+.blegend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute)}.blegend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}.blegend b{color:var(--ink);font-size:16px}
+.balloc{margin-bottom:12px}.balloc summary{cursor:pointer;list-style:none}.balloc summary h3{display:inline}
+.btable{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}.btable th,.btable td{padding:8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.btable th:first-child,.btable th[scope=row]{text-align:left;position:sticky;left:0;background:var(--card)}
+.alloc{display:inline-flex;gap:4px}.alloc select,.alloc input{min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 6px;font-size:14px}.alloc input{width:90px}
+.bcard{margin-bottom:12px;display:grid;gap:10px}.bcard.isover{border:1.5px solid var(--h)}
+.bhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.bname{flex:1;min-width:140px;font-size:18px;font-weight:700;border:0;border-bottom:1px dashed var(--line);background:transparent;color:var(--ink);min-height:40px}
+.bamts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.bamts label{display:grid;gap:2px}.bamts small,.bgrid small{font-size:12px;color:var(--mute)}
+.bpays{display:grid;gap:6px}
+.bpay{display:grid;grid-template-columns:auto 90px minmax(90px,1fr) minmax(130px,1fr) 90px auto;gap:6px;align-items:center}
+.bpay select,.bpay input[type=date]{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 6px;background:var(--bg);color:var(--ink);font-size:14px;min-width:0}
+.bpay input[type=checkbox]{width:22px;height:22px}.bpay.paid{opacity:.6}
+.ghost.sm{min-height:36px;justify-self:start;font-size:14px}
+.bmore summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;display:flex;align-items:center}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:6px 0}.bgrid label{display:grid;gap:2px}.bgrid .wide{grid-column:1/-1}
+.bgrid input,.bgrid textarea{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
+.bmore a{color:var(--j);font-size:14px}
+@media(max-width:600px){.bpay{grid-template-columns:auto 1fr 1fr;}.bpay input[type=date]{grid-column:2/4}.bpay select[data-bpay$=payer]{grid-column:2/3}.bpay .x{grid-column:3/4;justify-self:end}.bamts{grid-template-columns:1fr 1fr 1fr}.bamts .money input{font-size:15px;padding:0 4px}}
 .vcard.vs-out{opacity:.55}
 .vimg{width:100%;height:140px;object-fit:cover;border-radius:12px;background:var(--bg)}
 .vline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -798,8 +825,7 @@ const wEvents=()=>{const o=[];
   (W?.meets()||[]).forEach(x=>o.push({id:x.id+':meet',title:'🗓️ 상담: '+x.name,date:x.meetDate,owner:'both',cat:'wedding',wtask:true,wkind:'meet',wgo:'vendors'}));
   (W?.decDues()||[]).forEach(d=>o.push({id:d.id+':due',title:'🔖 '+d.name+' 결정 기한',date:d.due,owner:d.owner||'both',cat:'wedding',wtask:true,wkind:'dec',wgo:'dec:'+d.id}));
   if(SET.weddingDate)o.push({id:'wday',title:'💒 결혼식',date:SET.weddingDate,owner:'both',cat:'wedding',wtask:true,wkind:'day',wgo:'check'});
-  (S.wbudget||[]).forEach(x=>[['dep','계약금'],['bal','잔금']].forEach(([k,n])=>{const d=x[k+'Date'];
-    if(d)o.push({id:x.id+':'+k,title:`💸 ${x.item} ${n}${+x[k+'Amt']?' '+usd(x[k+'Amt']):''}`,date:d,owner:'both',cat:'wedding',wtask:true,wkind:'pay',wgo:'budget'})}));
+  (W?.payDues()||[]).forEach(y=>o.push({...y,owner:'both',cat:'wedding',wtask:true,wkind:'pay',wgo:'budget'}));
   return o};
 const evOn=(day,who,cat)=>[...S.events,...wEvents()].filter(e=>(!who||who==='all'||e.owner===who)&&(!cat||cat==='all'||e.cat===cat)).map(e=>{
   const n=spanOf(e);
