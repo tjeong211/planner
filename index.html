@@ -106,6 +106,8 @@ body:has(section[data-view=wedding].on) .fab,body:has(section[data-view=todo].on
 .pbtn[aria-expanded=true]{border-color:var(--acc)}.pbtn[aria-expanded=true] .chev{transform:rotate(180deg)}
 .plist{position:absolute;top:calc(100% + 6px);right:0;z-index:40;min-width:100%;width:max-content;max-width:260px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 18px 40px -18px #0006;display:grid;gap:2px}
 .plist[hidden]{display:none}
+.ed .plist{position:static;margin-top:6px;max-width:none;width:100%}
+.ed .pbtn{background:var(--bg)}
 @media(prefers-reduced-motion:no-preference){.plist:not([hidden]){animation:pop .15s ease-out}}
 .popt{display:flex;align-items:center;gap:10px;border:0;background:none;padding:9px 10px;border-radius:10px;text-align:left;color:var(--ink);cursor:pointer;white-space:nowrap}
 .popt:hover,.popt:focus-visible{background:color-mix(in srgb,var(--band) 60%,transparent);outline:none}
@@ -453,8 +455,8 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
         <button type="button" class="both" data-o="both">우리</button>
       </div>
     </div>
-    <div><label style="margin-bottom:4px">카테고리</label>
-      <div class="cats" id="e-cat"></div>
+    <div><label style="margin-bottom:4px" id="l-ecat">카테고리</label>
+      <div class="pick" id="p-ecat"></div>
     </div>
     <div class="two rep">
       <label>반복<select id="e-rep"><option value="">반복 안 함</option><option value="weekly">매주</option><option value="monthly">매달</option><option value="yearly">매년</option></select></label>
@@ -787,7 +789,7 @@ addEventListener('hashchange',route);
 
 /* ---- event dialog ---- */
 let editing=null,owner='justin',cat='etc';
-const setCat=c=>{cat=c;$('e-cat').innerHTML=SET.cats.map(k=>`<button type="button" data-c="${esc(k.id)}" aria-pressed="${k.id===c}"><i class="dot" style="background:${hex(k.color,'#888')}"></i>${esc(k.name)}</button>`).join('')};
+const setCat=c=>{cat=c;drawPick('ecat','l-ecat',SET.cats.map(k=>({v:k.id,t:k.name,ic:`<i class="cdot" aria-hidden="true" style="background:${hex(k.color,'#888')}"></i>`})),c)};
 const setOwner=o=>{owner=o;document.querySelectorAll('#e-owner button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.o===o))};
 function openEv(e,preset={}){
   editing=e||null;
@@ -800,7 +802,6 @@ function openEv(e,preset={}){
   $('dlg').showModal();$('e-name').focus();
 }
 $('e-owner').addEventListener('click',ev=>{const b=ev.target.closest('[data-o]');if(!b)return;setOwner(b.dataset.o);if(owner==='both'&&cat==='etc'&&catOf('us'))setCat('us')});
-$('e-cat').addEventListener('click',ev=>{const b=ev.target.closest('[data-c]');if(b)setCat(b.dataset.c)});
 $('e-rep').onchange=()=>{$('e-until-l').hidden=!$('e-rep').value};
 $('e-cancel').onclick=()=>$('dlg').close();
 $('e-del').onclick=()=>{if(editing)remove('events',editing.id);$('dlg').close()};
@@ -817,7 +818,7 @@ document.addEventListener('click',ev=>{
   const pk=t.closest('[data-pick]');
   if(pk){const l=pk.nextElementSibling,was=!l.hidden;closePicks();if(!was){l.hidden=false;pk.setAttribute('aria-expanded','true');l.querySelector('[aria-selected=true]')?.focus()}return}
   const pv=t.closest('[data-pv]');
-  if(pv){const [k,v]=pv.dataset.pv.split(':');if(k==='who')calF=v;else catF=v;closePicks();renderCal();$('p-'+k).querySelector('.pbtn').focus();return}
+  if(pv){const [k,v]=pv.dataset.pv.split(':');if(k==='ecat'){closePicks();setCat(v)}else{if(k==='who')calF=v;else catF=v;closePicks();renderCal()}$('p-'+k).querySelector('.pbtn').focus();return}
   if(!t.closest('.pick'))closePicks();
   const add=t.closest('[data-add]');if(add){if($('day-dlg').open)$('day-dlg').close();return openEv(null,{owner:add.dataset.add||undefined,date:add.dataset.date})}
   const e=t.closest('[data-ev]');if(e){if($('day-dlg').open)$('day-dlg').close();if($('search-dlg').open)$('search-dlg').close();location.hash='event-'+encodeURIComponent(e.dataset.ev);return}
