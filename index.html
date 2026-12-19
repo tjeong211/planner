@@ -537,8 +537,7 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
       <button type="button" class="ghost" id="set-install">홈 화면에 추가</button>
       <p class="empty" id="set-install-tip" style="margin-top:6px"></p></div>
     <div><label style="margin-bottom:6px">생일 · 기념일 (매년 캘린더에 표시)</label><div id="set-days" style="display:grid;gap:8px"></div>
-      <button type="button" class="ghost" id="set-addday" style="margin-top:8px">+ 생일·기념일 추가</button>
-      <p class="empty" style="margin-top:6px">기념일은 100일 단위(100일, 200일…)도 같이 표시돼요.</p></div>
+      <button type="button" class="ghost" id="set-addday" style="margin-top:8px">+ 생일·기념일 추가</button></div>
     <div><label style="margin-bottom:6px">공휴일 표시</label><div class="checks">
       <label class="ck"><input type="checkbox" id="set-hol-us"> 미국 공휴일</label>
       <label class="ck"><input type="checkbox" id="set-hol-school"> 학교 일정</label></div></div>
@@ -644,7 +643,6 @@ function specials(day){
   (SET.days||[]).forEach(x=>{if(!x.date||x.date>day)return;
     if(x.date.slice(5)===day.slice(5)){const n=+day.slice(0,4)-+x.date.slice(0,4);
       out.push(x.kind==='bday'?{kind:'bday',title:x.name+' 생일'}:{kind:'anniv',title:x.name+(n?' '+n+'주년':'')})}
-    else if(x.kind==='anniv'){const dd=Math.round((parse(day)-parse(x.date))/864e5)+1;if(dd%100===0)out.push({kind:'anniv',title:x.name+' '+dd+'일'})}
   });
   const ord={bday:0,anniv:0,hol:1,school:2};
   return out.sort((a,b)=>ord[a.kind]-ord[b.kind]);
