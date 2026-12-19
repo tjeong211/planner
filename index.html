@@ -379,6 +379,33 @@ form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);bord
 .bar i{display:block;height:100%;background:var(--acc2)}
 .wsub{margin-bottom:14px}
 .wgroup{margin-bottom:12px}
+/* 결정 현황판 */
+.dboard{margin-bottom:16px}
+.dhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:10px}.dhead h3{font-size:20px}.dhead small{font-family:Pretendard,sans-serif;font-size:14px;color:var(--mute);margin-left:6px}
+.dbar{flex:1;min-width:120px;margin:0;background:var(--line)}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.dcard{--s:#9a9a9a;text-align:left;background:var(--card);border:1.5px solid color-mix(in srgb,var(--s) 55%,transparent);border-top:5px solid var(--s);border-radius:16px;padding:12px;display:grid;gap:6px;align-content:start;min-height:112px;cursor:pointer;color:var(--ink);font:inherit}
+.dcard:hover{box-shadow:0 4px 14px #0001}
+.dcard.hid{opacity:.5}
+.ds-todo{--s:#9a9a9a}.ds-look{--s:#d99a00}.ds-compare{--s:#6b7fd7}.ds-done{--s:var(--b)}
+.dtop{display:flex;justify-content:space-between;gap:6px;align-items:start}.dtop b{font-size:16px}
+.dst{font-size:12px;font-weight:700;color:var(--s);background:color-mix(in srgb,var(--s) 12%,var(--card));border-radius:999px;padding:1px 8px;justify-self:start}
+.dmemo{color:var(--ink);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dmeta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--mute)}.dmeta .late{color:var(--h);font-weight:700}
+.dnew{border-style:dashed;border-top-width:1.5px;border-color:var(--line);cursor:default;align-content:center}
+.dnew input{min-height:40px;border:0;border-bottom:1px solid var(--line);background:transparent;font-size:15px;color:var(--ink)}.dnew .btn{min-height:36px}
+.decf{display:flex;align-items:end;gap:8px;margin-bottom:12px;flex-wrap:wrap}.decf label{display:flex;align-items:center;gap:8px;font-size:14px}
+.decf select,.decpick{min-height:36px;border:1px solid var(--line);border-radius:999px;padding:0 10px;background:var(--card);color:var(--ink);font-size:13px;max-width:180px}
+.decpick{min-height:30px;font-size:12px;color:var(--mute);max-width:140px}.decpick.none{border-style:dashed}
+.ddetail{display:grid;gap:12px}.ddetail .back{justify-self:start}
+.dform{display:grid;gap:12px;border-top:6px solid var(--s,#9a9a9a)}
+.dname{font-family:'Do Hyeon',Pretendard,sans-serif;font-size:26px;border:0;border-bottom:1px dashed var(--line);background:transparent;color:var(--ink);padding:4px 0}
+.dseg button{--c:var(--s);min-height:44px}
+.drow{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.dform input:not(.dname),.dform select{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:16px;color:var(--ink)}
+.dtools{display:flex;gap:8px;flex-wrap:wrap}
+.dsec h3{display:flex;align-items:center;gap:6px}.dsec h3 .linkb{margin-left:auto}
+.dsec .row a{color:var(--j);font-size:14px}
 .wdue{display:flex;align-items:center;gap:4px}.wdue small{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:0 6px}
 .wdue input,.pay input{min-height:34px;border:1px solid var(--line);border-radius:10px;padding:0 6px;background:var(--bg);font-size:14px;color:var(--ink)}
 .wdue.late input{border-color:var(--h);color:var(--h)}
@@ -739,6 +766,7 @@ const byTime=(a,b)=>(a.date+(a.span?'0':'1')+stKey(a)).localeCompare(b.date+(b.s
 const usd=n=>'$'+(Number(n)||0).toLocaleString('en-US');
 const wEvents=()=>{const o=[];
   (S.wtasks||[]).forEach(x=>{if(x.due&&!x.done)o.push({id:x.id,title:'💍 '+x.text,date:x.due,owner:x.owner||'both',cat:'wedding',wtask:true,wkind:'task',wgo:'check'})});
+  (W?.decDues()||[]).forEach(d=>o.push({id:d.id+':due',title:'🔖 '+d.name+' 결정 기한',date:d.due,owner:d.owner||'both',cat:'wedding',wtask:true,wkind:'dec',wgo:'dec:'+d.id}));
   if(SET.weddingDate)o.push({id:'wday',title:'💒 결혼식',date:SET.weddingDate,owner:'both',cat:'wedding',wtask:true,wkind:'day',wgo:'check'});
   (S.wbudget||[]).forEach(x=>[['dep','계약금'],['bal','잔금']].forEach(([k,n])=>{const d=x[k+'Date'];
     if(d)o.push({id:x.id+':'+k,title:`💸 ${x.item} ${n}${+x[k+'Amt']?' '+usd(x[k+'Amt']):''}`,date:d,owner:'both',cat:'wedding',wtask:true,wkind:'pay',wgo:'budget'})}));
@@ -1062,6 +1090,7 @@ function runSearch(){
   const td=S.todos.filter(x=>has(x.text)).slice(0,15);
   const wd=[...(S.wtasks||[]).filter(x=>has(x.text)).map(x=>[x.text,'체크리스트'+(x.done?' · 완료':'')]),
     ...(S.wvendors||[]).filter(x=>has(x.name,x.note)).map(x=>[x.name,'후보 · '+(x.field||'')]),
+    ...(S.wdecisions||[]).filter(x=>has(x.name,x.memo)).map(x=>[x.name+(x.memo?' · '+x.memo:''),'결정 항목']),
     ...(S.witems||[]).filter(x=>has(x.text,x.q,x.note)).map(x=>[x.text+(x.q?' · '+x.q:''),'준비 항목']),
     ...(S.wnotes||[]).filter(x=>has(x.title,x.note)).map(x=>[x.title,'자료']),
     ...(S.wguests||[]).filter(x=>has(x.name)).map(x=>[x.name,'하객'])].slice(0,15);
