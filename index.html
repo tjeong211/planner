@@ -307,6 +307,11 @@ input[type=color]{width:52px;height:44px;padding:3px;border:1px solid var(--line
 /* ---- dialog ---- */
 dialog{border:0;border-radius:22px;padding:0;width:min(520px,94vw);background:var(--card);color:var(--ink)}
 dialog::backdrop{background:#0007;backdrop-filter:blur(3px)}
+dialog[open]{display:flex;flex-direction:column;max-height:calc(100dvh - 32px);overflow:hidden}
+dialog>.ed{overflow:auto;max-height:none!important;min-height:0}
+dialog>.ed>:first-child{margin-right:40px}
+.dx{position:absolute;top:12px;right:12px;z-index:3;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.dx:hover{background:var(--bg)}.dx svg{width:18px;height:18px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round}
 @media(prefers-reduced-motion:no-preference){
   dialog[open]{animation:pop .2s cubic-bezier(.2,.9,.3,1.2)}
   @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}}
@@ -980,6 +985,13 @@ function drawSet(){
 $('open-set').onclick=()=>{draft=structuredClone({colors:SET.colors,cats:SET.cats,theme:SET.theme,days:SET.days||[],hol:{us:SET.hol?.us!==false,school:SET.hol?.school!==false},school:SET.school||[],wx:SET.wx||DEF.wx});drawSet();$('set-dlg').showModal()};
 $('set-cancel').onclick=()=>$('set-dlg').close();
 $('set-dlg').addEventListener('close',()=>applyColors());
+/* 모든 팝업: 오른쪽 위 X, 바깥 탭하면 닫기 */
+document.querySelectorAll('dialog').forEach(d=>{
+  const x=document.createElement('button');x.type='button';x.className='dx';x.setAttribute('aria-label','닫기');
+  x.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  x.onclick=()=>d.close();d.prepend(x);
+  let down=false;d.addEventListener('pointerdown',e=>{down=e.target===d});
+  d.addEventListener('click',e=>{if(down&&e.target===d)d.close();down=false})});
 $('set-reset').onclick=()=>{draft={...draft,...structuredClone({colors:DEF.colors,cats:DEF.cats,theme:DEF.theme})};drawSet();applyColors(draft.colors,draft.theme)};
 $('set-citygo').onclick=()=>{const n=$('set-city').value.trim();if(!n)return;$('set-wxname').textContent='찾는 중…';
   fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=ko&name='+encodeURIComponent(n)).then(r=>r.json()).then(d=>{const g=d.results?.[0];
