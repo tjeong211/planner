@@ -434,6 +434,46 @@ form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);bord
 .wcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .wcard{background:var(--card);border-radius:18px;padding:14px;display:grid;gap:6px;border:2px solid transparent}
 .wcard.chosen,.wcard.vs-chosen{border-color:var(--b)}
+/* 당일 타임라인 */
+.tltoday{display:grid;gap:6px;margin-bottom:12px;border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 8%,var(--card))}.tltoday small{color:var(--mute)}
+.tlnow{display:inline-block;font-size:12px;font-weight:800;color:var(--acctx);background:var(--acc);border-radius:999px;padding:1px 8px;vertical-align:middle}
+.tlcon{margin-bottom:12px}.tlcon summary{cursor:pointer;list-style:none}.tlcon summary h3{display:inline}
+.tlcl{display:grid;gap:8px;margin:10px 0}
+.tlc{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.tlc>div{flex:1;display:grid}.tlc small{color:var(--mute);font-size:12px}
+.tel{text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
+.tltools{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.tllist{display:grid;gap:0;background:var(--card);border-radius:18px;padding:6px 14px}
+.tl{--c:var(--mute);display:grid;grid-template-columns:78px 1fr;gap:12px;padding:12px 0 12px 0;border-bottom:1px solid var(--line);position:relative}
+.tl:last-child{border-bottom:0}
+.tl::before{content:'';position:absolute;left:84px;top:12px;bottom:12px;width:4px;border-radius:2px;background:var(--c)}
+.tl .tlb{padding-left:12px;display:grid;gap:4px;min-width:0}
+.w-justin{--c:var(--j)}.w-heeju{--c:var(--h)}.w-both{--c:var(--b)}.w-vendor{--c:#6b7fd7}.w-other{--c:#d99a00}
+.tlt{display:grid;align-content:start;text-align:right}.tlt b{font-size:15px}.tlt small{font-size:12px;color:var(--mute)}
+.tlh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.tlh b{font-size:16px}.tlh .linkb{margin-left:auto}
+.tlm{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mute)}.tlm a,.tlv a{color:var(--j)}
+.tag.tw::before{background:var(--c)}
+.tlbring{font-size:13px}.tlnote{font-size:13px;color:var(--mute);white-space:pre-wrap}
+.tl.past{opacity:.5}
+.tl.now{background:color-mix(in srgb,var(--acc) 10%,var(--card));border-radius:14px;margin:0 -8px;padding-left:8px;padding-right:8px}
+.tlform{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:6px;padding:10px;border-radius:12px;background:var(--bg)}
+.tlform label{display:grid;gap:2px}.tlform small{font-size:12px;color:var(--mute)}.tlform .wide{grid-column:1/-1}
+.tlform input,.tlform select,.tlform textarea{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--card);color:var(--ink);font:inherit;font-size:16px}.tlform textarea{padding:8px 10px}
+.tlfa{display:flex;justify-content:space-between;gap:8px}
+.tladd{margin-top:12px}.tladd input[type=number]{max-width:90px}
+#tl-print{display:none}
+@media(max-width:600px){.tl{grid-template-columns:70px 1fr;gap:8px}.tl::before{left:74px}.tlt b{font-size:13px}}
+.tlt b,.tlt small{white-space:nowrap}
+#print-sheet{display:none}
+@media print{
+  html:has(body.print-tl),body.print-tl{background:#fff!important}
+  body.print-tl>:not(#print-sheet){display:none!important}
+  body.print-tl #print-sheet{display:block;color:#000;background:#fff;font:11pt/1.35 Pretendard,sans-serif}
+  #print-sheet h1{font-size:18pt;margin:0}#print-sheet h2{font-size:13pt;margin:14px 0 4px}#print-sheet p{margin:2px 0 10px;color:#444}
+  #print-sheet table{width:100%;border-collapse:collapse}#print-sheet th,#print-sheet td{border-bottom:1px solid #bbb;padding:5px 6px;text-align:left;vertical-align:top}
+  #print-sheet th{font-size:9pt;color:#555;border-bottom:1.5px solid #000}#print-sheet td:first-child{white-space:nowrap}
+  @page{margin:12mm}
+}
+
 /* 예산 */
 .over{color:var(--h)!important;font-weight:700}
 .money{display:inline-flex;align-items:center;gap:3px;font-weight:700}
@@ -824,7 +864,7 @@ const wEvents=()=>{const o=[];
   (S.wtasks||[]).forEach(x=>{if(x.due&&!x.done)o.push({id:x.id,title:'💍 '+x.text,date:x.due,owner:x.owner||'both',cat:'wedding',wtask:true,wkind:'task',wgo:'check'})});
   (W?.meets()||[]).forEach(x=>o.push({id:x.id+':meet',title:'🗓️ 상담: '+x.name,date:x.meetDate,owner:'both',cat:'wedding',wtask:true,wkind:'meet',wgo:'vendors'}));
   (W?.decDues()||[]).forEach(d=>o.push({id:d.id+':due',title:'🔖 '+d.name+' 결정 기한',date:d.due,owner:d.owner||'both',cat:'wedding',wtask:true,wkind:'dec',wgo:'dec:'+d.id}));
-  if(SET.weddingDate)o.push({id:'wday',title:'💒 결혼식',date:SET.weddingDate,owner:'both',cat:'wedding',wtask:true,wkind:'day',wgo:'check'});
+  if(SET.weddingDate)o.push({id:'wday',title:'💒 결혼식',date:SET.weddingDate,owner:'both',cat:'wedding',wtask:true,wkind:'day',wgo:'timeline'});
   (W?.payDues()||[]).forEach(y=>o.push({...y,owner:'both',cat:'wedding',wtask:true,wkind:'pay',wgo:'budget'}));
   return o};
 const evOn=(day,who,cat)=>[...S.events,...wEvents()].filter(e=>(!who||who==='all'||e.owner===who)&&(!cat||cat==='all'||e.cat===cat)).map(e=>{

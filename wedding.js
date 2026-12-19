@@ -1,8 +1,8 @@
 /* 결혼 탭: 준비 항목 · 체크리스트 · 후보 비교 · 예산 · 하객 · 자료
    index.html 의 공용 도구(window.P)를 사용한다. */
 window.Wedding = (() => {
-  const cols = ['wdecisions', 'witems', 'wtasks', 'wbudget', 'wvendors', 'wguests', 'wnotes'];
-  const SUBS = [['items', '준비 항목'], ['check', '체크리스트'], ['vendors', '후보 비교'], ['budget', '예산'], ['guests', '하객'], ['notes', '자료']];
+  const cols = ['wdecisions', 'wtimeline', 'wcontacts', 'witems', 'wtasks', 'wbudget', 'wvendors', 'wguests', 'wnotes'];
+  const SUBS = [['items', '준비 항목'], ['timeline', '당일 타임라인'], ['check', '체크리스트'], ['vendors', '후보 비교'], ['budget', '예산'], ['guests', '하객'], ['notes', '자료']];
   const PARTS = [['ceremony', '결혼식', '본식에 필요한 것'], ['reception', '피로연', '파티 · 식사 · 진행'], ['shoot', '스냅 · 웨딩촬영', '사진 · 비디오']];
   const IST = { todo: '미정', look: '알아보는 중', done: '결정' };
   const SEED_ITEMS = {};
@@ -388,6 +388,100 @@ window.Wedding = (() => {
   // 캘린더용: 상담 예정일 (탈락 제외)
   const meets = () => (P ? P.S.wvendors : []).filter(x => x.meetDate && vst(x) !== 'out');
 
+  /* ---- 당일 타임라인 ----
+     wtimeline/{id}: { start:'HH:MM', dur(분), title, place, who(justin|heeju|both|vendor|other), whoName, vendor(예산 항목 id), note, bring }
+     종료 시간은 저장하지 않고 시작 + 소요 시간으로 계산. wcontacts/{id}: { name, role, phone }
+     "지금"은 기기 시간대와 상관없이 America/Los_Angeles 시계로 계산 */
+  const TZ = 'America/Los_Angeles';
+  const laNow = () => { const o = {}; new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(new Date()).forEach(x => o[x.type] = x.value); return { date: `${o.year}-${o.month}-${o.day}`, min: (+o.hour % 24) * 60 + +o.minute }; };
+  const toMin = t => { const [h, m] = String(t || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+  const fromMin = m => { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+  const t12 = t => { const m = toMin(t), h = Math.floor(m / 60); return (h % 12 || 12) + ':' + String(m % 60).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM'); };
+  const WHO = { justin: 'Justin', heeju: 'Heeju', both: '우리', vendor: '업체', other: '가족·친구' };
+  const TL_DEF = [['09:00', 120, '헤어·메이크업', 'heeju', '', '', '드레스, 액세서리, 베일'], ['10:00', 60, '신랑 준비', 'justin', '', '', '턱시도, 반지'],
+    ['11:00', 30, '퍼스트룩 촬영', 'both'], ['11:30', 30, '가족 사진', 'other', '양가 가족'], ['12:00', 30, '하객 도착 · 안내', 'other', '안내 도와줄 친구', '', '방명록, 펜'],
+    ['12:30', 30, '본식', 'both', '', '', '반지, 서약서'], ['13:00', 20, '단체 사진', 'vendor'], ['13:20', 60, '식사', 'both'], ['14:20', 20, '축사 · 축가', 'other', '사회자'],
+    ['14:40', 30, '케이크 · 게임', 'other', '사회자'], ['15:10', 20, '마무리 인사 · 답례품', 'both', '', '', '답례품'], ['15:30', 60, '정리 · 철수', 'other', '가족·친구']];
+  let tlF = 'all', tlEdit = '';
+  const tlSorted = () => [...P.S.wtimeline].sort((a, b) => toMin(a.start) - toMin(b.start) || (a.order || 0) - (b.order || 0));
+  const tlPass = x => tlF === 'all' || (tlF === 'mine' ? x.who === P.me() || x.who === 'both' : x.who === tlF);
+  const whoLabel = x => x.who === 'other' || x.who === 'vendor' ? (x.whoName || WHO[x.who]) : WHO[x.who] || '';
+  const vendorOf = x => x.vendor ? P.S.wbudget.find(b => b.id === x.vendor) : null;
+  const telHref = ph => 'tel:' + String(ph || '').replace(/[^\d+]/g, '');
+  const contacts = () => [...P.S.wbudget.filter(b => b.contact && (b.contact.phone || b.contact.name || b.contact.email))
+      .map(b => ({ name: b.contact.name || b.item, role: b.item, phone: b.contact.phone || '', email: b.contact.email || '', budget: b.id })),
+    ...P.S.wcontacts.map(c => ({ ...c, own: true }))];
+  const vline = v => v && v.contact ? `<span class="tlv">🏷️ ${P.esc(v.item)}${v.contact.name ? ' · ' + P.esc(v.contact.name) : ''}${v.contact.phone ? ` · <a href="${P.esc(telHref(v.contact.phone))}">${P.esc(v.contact.phone)}</a>` : ''}</span>` : v ? `<span class="tlv">🏷️ ${P.esc(v.item)}</span>` : '';
+
+  function tlRow(x, now) {
+    const st = toMin(x.start), en = st + (+x.dur || 0), cls = now ? (now.min >= st && now.min < en ? ' now' : en <= now.min ? ' past' : '') : '';
+    const ed = tlEdit === x.id, id = P.esc(x.id);
+    return `<div class="tl w-${P.esc(x.who || 'both')}${cls}" id="tl-${id}">
+      <div class="tlt"><b>${t12(x.start)}</b><small>~${t12(fromMin(en))}</small><small>${+x.dur || 0}분</small></div>
+      <div class="tlb"><div class="tlh"><b>${P.esc(x.title || '')}</b>${cls === ' now' ? '<span class="tlnow">지금</span>' : ''}
+          ${window.Social ? `<button type="button" class="cbtn" data-thread="wtimeline/${id}" aria-label="댓글·반응">${Social.badge('wtimeline/' + x.id) || '<span class="cbadge none">💬</span>'}</button>` : ''}
+          <button type="button" class="linkb" data-tledit="${id}" aria-expanded="${ed}">${ed ? '닫기' : '수정'}</button></div>
+        <div class="tlm"><span class="tag ${P.esc(['justin', 'heeju', 'both'].includes(x.who) ? x.who : 'tw')}">${P.esc(whoLabel(x))}</span>${x.place ? `<span>📍 ${P.esc(x.place)}</span>` : ''}${vline(vendorOf(x))}</div>
+        ${x.bring ? `<p class="tlbring">🎒 ${P.esc(x.bring)}</p>` : ''}${x.note ? `<p class="tlnote">${P.esc(x.note)}</p>` : ''}
+        ${ed ? `<div class="tlform">
+          <label><small>시작</small><input type="time" data-tl="${id}:start" value="${P.esc(x.start || '')}"></label>
+          <label><small>소요(분)</small><input type="number" min="0" step="5" data-tl="${id}:dur" value="${+x.dur || 0}"></label>
+          <label class="wide"><small>제목</small><input data-tl="${id}:title" value="${P.esc(x.title || '')}"></label>
+          <label><small>장소</small><input data-tl="${id}:place" value="${P.esc(x.place || '')}"></label>
+          <label><small>담당</small><select data-tl="${id}:who">${Object.entries(WHO).map(([k, n]) => `<option value="${k}" ${x.who === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+          ${x.who === 'other' || x.who === 'vendor' ? `<label><small>${x.who === 'vendor' ? '업체 이름' : '이름'}</small><input data-tl="${id}:whoName" value="${P.esc(x.whoName || '')}" placeholder="${x.who === 'vendor' ? '예: 사진 작가' : '예: 이모, 민수'}"></label>` : ''}
+          <label><small>연결된 업체 (예산 항목)</small><select data-tl="${id}:vendor"><option value="">없음</option>${P.S.wbudget.map(b => `<option value="${P.esc(b.id)}" ${x.vendor === b.id ? 'selected' : ''}>${P.esc(b.item)}${b.contact?.phone ? ' ☎' : ''}</option>`).join('')}</select></label>
+          <label class="wide"><small>준비물</small><input data-tl="${id}:bring" value="${P.esc(x.bring || '')}" placeholder="쉼표로 구분"></label>
+          <label class="wide"><small>메모</small><textarea rows="2" data-tl="${id}:note">${P.esc(x.note || '')}</textarea></label>
+          <div class="wide tlfa"><button class="ghost del" data-tldel="${id}">이 항목 삭제</button><button class="btn" data-tledit="${id}">완료</button></div></div>` : ''}
+      </div></div>`;
+  }
+
+  function tlPrint(l) {
+    const wd = P.SET.weddingDate, cs = contacts();
+    return `<div id="tl-print" aria-hidden="true"><h1>결혼식 당일 타임라인</h1><p>${wd ? P.esc(P.label(wd)) : ''}${tlF !== 'all' ? ' · ' + P.esc(tlF === 'mine' ? P.NAMES[P.me()] + ' + 우리' : WHO[tlF]) + ' 담당만' : ''}</p>
+      <table><thead><tr><th>시간</th><th>일정</th><th>장소</th><th>담당</th><th>준비물 · 메모</th></tr></thead><tbody>
+      ${l.map(x => `<tr><td>${t12(x.start)}–${t12(fromMin(toMin(x.start) + (+x.dur || 0)))}</td><td><b>${P.esc(x.title || '')}</b></td><td>${P.esc(x.place || '')}</td><td>${P.esc(whoLabel(x))}${vendorOf(x) ? '<br>' + P.esc(vendorOf(x).item) : ''}</td><td>${[x.bring && '준비물: ' + P.esc(x.bring), x.note && P.esc(x.note)].filter(Boolean).join('<br>')}</td></tr>`).join('')}
+      </tbody></table>
+      ${cs.length ? `<h2>당일 연락처</h2><table><tbody>${cs.map(c => `<tr><td><b>${P.esc(c.name)}</b></td><td>${P.esc(c.role || '')}</td><td>${P.esc(c.phone || '')}</td><td>${P.esc(c.email || '')}</td></tr>`).join('')}</tbody></table>` : ''}</div>`;
+  }
+
+  function timeline() {
+    const all = tlSorted(), l = all.filter(tlPass), wd = P.SET.weddingDate, la = laNow(), today = wd && la.date === wd ? la : null;
+    const cur = today && all.find(x => today.min >= toMin(x.start) && today.min < toMin(x.start) + (+x.dur || 0)), nxt = today && all.find(x => toMin(x.start) > today.min);
+    const cs = contacts();
+    const fbtn = (k, n) => `<button data-tlf="${k}" aria-pressed="${tlF === k}">${n}</button>`;
+    return `${today ? `<div class="card tltoday"><small>오늘은 결혼식 날 · LA 시간 ${t12(fromMin(today.min))}</small>
+        ${cur ? `<div><span class="tlnow">지금</span> <b>${P.esc(cur.title)}</b> <small>~${t12(fromMin(toMin(cur.start) + (+cur.dur || 0)))}</small></div>` : ''}
+        ${nxt ? `<div>다음 · <b>${t12(nxt.start)} ${P.esc(nxt.title)}</b> <small>(${toMin(nxt.start) - today.min}분 뒤${nxt.place ? ' · 📍 ' + P.esc(nxt.place) : ''})</small></div>` : '<div>남은 일정이 없어요. 수고했어요!</div>'}</div>` : ''}
+      <details class="card tlcon" ${cs.length ? 'open' : ''}><summary><h3>당일 연락처 <small class="empty">${cs.length}명</small></h3></summary>
+        <div class="tlcl">${cs.map(c => `<div class="tlc"><div><b>${P.esc(c.name)}</b><small>${P.esc(c.role || '')}${c.budget ? ' · 예산 항목' : ''}</small></div>
+          ${c.phone ? `<a class="btn sm tel" href="${P.esc(telHref(c.phone))}">📞 ${P.esc(c.phone)}</a>` : ''}${c.own ? `<button class="x" data-wdel="wcontacts:${P.esc(c.id)}" aria-label="연락처 삭제">×</button>` : ''}</div>`).join('') || '<p class="empty">예산 탭의 업체 연락처가 여기 자동으로 모여요. 도와줄 사람은 아래에서 직접 추가하세요.</p>'}</div>
+        <form class="add" data-wform="wcontacts"><input name="name" placeholder="이름" aria-label="이름" required><input name="role" placeholder="역할 (예: 사회자)" aria-label="역할"><input type="tel" name="phone" placeholder="전화번호" aria-label="전화번호"><button class="btn">추가</button></form></details>
+      <div class="tltools"><div class="filters">${fbtn('all', '전체')}${fbtn('mine', '내 할 일')}${fbtn('justin', 'Justin')}${fbtn('heeju', 'Heeju')}${fbtn('vendor', '업체')}${fbtn('other', '가족·친구')}</div>
+        ${all.length ? '<button class="ghost" data-tlprint>🖨️ 인쇄용 보기</button>' : ''}</div>
+      ${all.length ? `<div class="tllist">${l.map(x => tlRow(x, today)).join('') || '<p class="empty">이 담당자의 항목이 없어요</p>'}</div>`
+        : `<div class="card"><p class="empty">아직 타임라인이 비어 있어요. 스몰웨딩 예시(준비 → 사진 → 하객 도착 → 본식 → 식사 → 축사 → 마무리)를 불러와서 고쳐 쓸 수 있어요.</p><button class="btn" data-tltemplate>스몰웨딩 예시 불러오기</button></div>`}
+      <form class="card add tladd" data-wform="wtimeline"><input type="time" name="start" aria-label="시작 시간" required value="${all.length ? fromMin(toMin(all[all.length - 1].start) + (+all[all.length - 1].dur || 0)) : '12:00'}">
+        <input type="number" name="dur" min="0" step="5" value="30" aria-label="소요 시간(분)"><input name="title" placeholder="일정 추가 (예: 입장 리허설)" aria-label="제목" required>
+        <select name="who" aria-label="담당">${Object.entries(WHO).map(([k, n]) => `<option value="${k}" ${k === 'both' ? 'selected' : ''}>${n}</option>`).join('')}</select><button class="btn">추가</button></form>
+      ${tlPrint(l)}`;
+  }
+
+  // 시작/소요 시간이 바뀌면 뒤 항목을 같이 밀지 묻기
+  function tlChange(x, k, v) {
+    const before = tlSorted(), i = before.findIndex(y => y.id === x.id);
+    const patch = { [k]: k === 'dur' ? Math.max(0, +v || 0) : v };
+    let delta = 0;
+    if (k === 'dur') delta = patch.dur - (+x.dur || 0);
+    if (k === 'start' && v) delta = toMin(v) - toMin(x.start);
+    P.save('wtimeline', { ...x, ...patch });
+    const later = before.slice(i + 1);
+    if (delta && later.length && confirm(`뒤에 있는 ${later.length}개 항목도 ${Math.abs(delta)}분 ${delta > 0 ? '뒤로' : '앞으로'} 밀까요?`))
+      later.forEach(y => P.save('wtimeline', { ...y, start: fromMin(toMin(y.start) + delta) }));
+  }
+
   function guests() {
     const l = P.S.wguests, c = k => l.filter(x => x.status === k).length;
     return `<div class="wnums"><div><small>전체</small><b>${l.length}명</b></div><div><small>참석</small><b>${c('yes')}명</b></div><div><small>미정</small><b>${c('wait')}명</b></div>
@@ -415,7 +509,7 @@ window.Wedding = (() => {
     if (P.ready?.() && !P.SET.wSeed) seed();
     if (P.ready?.() && !P.SET.decSeed) seedDecs();
     const body = decOpen ? decDetail(decOpen) : '';
-    root.innerHTML = head() + (body ? body : (sub === 'guests' ? '' : decFilter()) + ({ items, check, budget, vendors, guests, notes }[sub])());
+    root.innerHTML = head() + (body ? body : (sub === 'guests' || sub === 'timeline' ? '' : decFilter()) + ({ items, timeline, check, budget, vendors, guests, notes }[sub])());
     if (decOpen && window.Social && document.querySelector('section[data-view=wedding].on')) Social.markSeen('wdecisions/' + decOpen);
     if (!bound) bind();
   }
@@ -423,6 +517,18 @@ window.Wedding = (() => {
   function bind() {
     bound = true;
     root.addEventListener('click', ev => {
+      const tb = ev.target.closest('[data-tlf],[data-tledit],[data-tldel],[data-tltemplate],[data-tlprint]');
+      if (tb) {
+        if (tb.dataset.tlf) { tlF = tb.dataset.tlf; return render(P); }
+        if (tb.dataset.tledit) { tlEdit = tlEdit === tb.dataset.tledit ? '' : tb.dataset.tledit; return render(P); }
+        if (tb.dataset.tldel) { if (confirm('이 타임라인 항목을 삭제할까요?')) { P.remove('wtimeline', tb.dataset.tldel); tlEdit = ''; } return; }
+        if (tb.hasAttribute('data-tltemplate')) { if (!P.S.wtimeline.length) TL_DEF.forEach(([start, dur, title, who, whoName = '', place = '', bring = ''], i) => P.save('wtimeline', { id: P.uid(), start, dur, title, who, whoName, place, bring, note: '', vendor: '', order: i, by: P.me(), at: Date.now() })); return; }
+        if (tb.hasAttribute('data-tlprint')) {
+          // 인쇄용 한 장을 body 바로 아래에 복사해 두고 그것만 인쇄 (빈 페이지 방지)
+          let sh = document.getElementById('print-sheet'); if (!sh) { sh = document.createElement('div'); sh.id = 'print-sheet'; document.body.appendChild(sh); }
+          sh.innerHTML = document.getElementById('tl-print').innerHTML;
+          document.body.classList.add('print-tl'); setTimeout(() => window.print(), 50); return; }
+      }
       const t = ev.target, b = k => t.closest('[' + k + ']');
       if (b('data-wsub')) { sub = b('data-wsub').dataset.wsub; decOpen = ''; return render(P); }
       if (b('data-dopen')) { decOpen = b('data-dopen').dataset.dopen; render(P); return root.scrollIntoView({ block: 'start' }); }
@@ -459,6 +565,9 @@ window.Wedding = (() => {
     });
     root.addEventListener('change', ev => {
       const t = ev.target;
+      if (t.dataset.tl) { const [id, k] = t.dataset.tl.split(':'), x = P.S.wtimeline.find(y => y.id === id); if (!x) return;
+        if (k === 'start' || k === 'dur') return tlChange(x, k, t.value);
+        return P.save('wtimeline', { ...x, [k]: k === 'title' ? (t.value.trim() || x.title) : t.value.trim() }); }
       if (t.matches('[data-decf]')) { decF = t.value; return render(P); }
       if (t.matches('[data-btotal]')) return P.saveSettings({ wTotalC: toC(t.value) });
       if (t.dataset.bamode || t.dataset.baval) { const id = t.dataset.bamode || t.dataset.baval, d = P.S.wdecisions.find(y => y.id === id); if (!d) return;
@@ -501,6 +610,7 @@ window.Wedding = (() => {
       new FormData(f).forEach((v, k) => item[k] = String(v).trim());
       if (f.dataset.wform === 'wtasks') { item.done = false; item.dueManual = !!item.due; if (!item.due) item.due = autoDue(item.period, P.SET.weddingDate); }
       if (f.dataset.wform === 'witems') { item.status = 'todo'; item.owner = 'both'; }
+      if (f.dataset.wform === 'wtimeline') Object.assign(item, { dur: Math.max(0, +item.dur || 0), place: '', whoName: '', vendor: '', note: '', bring: '', order: P.S.wtimeline.length });
       if (f.dataset.wform === 'wbudget') { item.planC = toC(item.plan); delete item.plan; Object.assign(item, { quoteC: 0, actualC: 0, pays: [] }); }
       if (f.dataset.wform === 'wvendors') Object.assign(item, { vstatus: 'look', rates: {}, vals: {} });
       if (f.dataset.wform === 'wdecisions') Object.assign(item, { status: 'todo', owner: 'both', due: '', memo: '', hidden: false, order: P.S.wdecisions.length });
@@ -511,5 +621,8 @@ window.Wedding = (() => {
   const go = k => { if (k.startsWith('dec:')) { decOpen = k.slice(4); return; } decOpen = ''; if (SUBS.some(s => s[0] === k)) sub = k; };
   // 캘린더용: 결정 기한 (확정·숨김 제외)
   const decDues = () => (P ? P.S.wdecisions : []).filter(d => d.due && d.status !== 'done' && !d.hidden);
+  addEventListener('afterprint', () => document.body.classList.remove('print-tl'));
+  // 결혼식 당일: 타임라인을 보고 있으면 1분마다 "지금" 갱신
+  setInterval(() => { if (P && sub === 'timeline' && !decOpen && document.querySelector('section[data-view=wedding].on') && P.SET.weddingDate === laNow().date && !root.contains(document.activeElement)) render(P); }, 60000);
   return { cols, render, go, decDues, meets, payDues };
 })();
