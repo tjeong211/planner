@@ -10,23 +10,65 @@ service cloud.firestore {
         && request.auth.token.email in ['JUSTIN_EMAIL@gmail.com', 'HEEJU_EMAIL@gmail.com'];
     }
     function myEmail() { return request.auth.token.email; }
-
-    // 일정, 할 일, 결혼 준비, 설정 등: 두 사람 모두 읽고 쓰기
-    match /{col}/{id} {
-      allow read: if isUs();
-      allow write: if isUs() && !(col in ['comments', 'reactions']);
+    // 이 계정이 누구인지(justin/heeju): settings/main 의 accounts { 이메일: 사람 } 한 곳에서만 정함
+    function accounts() {
+      return get(/databases/$(database)/documents/settings/main).data.get('accounts', {});
+    }
+    function myPerson() { return accounts().get(myEmail(), ''); }
+    // 새로 만드는 항목의 작성자 = 로그인한 사람
+    function authorIsMe() {
+      return request.resource.data.get('byEmail', '') == myEmail()
+        && request.resource.data.get('by', '') == myPerson();
+    }
+    // 고칠 때 작성자 정보는 그대로 (예전 항목에 없던 값은 없는 그대로)
+    function authorKept() {
+      return request.resource.data.get('by', null) == resource.data.get('by', null)
+        && request.resource.data.get('byEmail', null) == resource.data.get('byEmail', null);
     }
 
-    // 댓글·반응: 쓴 사람만 수정·삭제.
+    // 결혼 준비 등: 두 사람 모두 읽고 쓰기
+    match /{col}/{id} {
+      allow read: if isUs();
+      allow write: if isUs() && !(col in ['comments', 'reactions', 'settings', 'events', 'todos']);
+    }
+
+    // 일정·할 일: 올린 사람은 로그인 계정으로만 기록되고, 나중에 바꿀 수 없음
+    match /events/{id} {
+      allow create: if isUs() && authorIsMe();
+      allow update: if isUs() && authorKept();
+      allow delete: if isUs();
+    }
+    match /todos/{id} {
+      allow create: if isUs() && authorIsMe();
+      allow update: if isUs() && authorKept();
+      allow delete: if isUs();
+    }
+
+    // 설정: 계정 연결(accounts)은 내 이메일만, 한 번만, 아직 안 쓴 사람으로만 추가할 수 있음
+    match /settings/{id} {
+      allow write: if isUs() && accountsOk();
+    }
+    function accountsOk() {
+      let before = resource == null ? {} : resource.data.get('accounts', {});
+      let after = request.resource.data.get('accounts', {});
+      let d = after.diff(before);
+      return d.changedKeys().size() == 0 && d.removedKeys().size() == 0
+        && d.addedKeys().hasOnly([myEmail()])
+        && (d.addedKeys().size() == 0
+          || (after[myEmail()] in ['justin', 'heeju'] && !(after[myEmail()] in before.values())));
+    }
+
+    // 댓글·반응: 작성자 = 로그인한 사람. 쓴 사람만 수정·삭제.
     // 단, 댓글이 달린 원래 항목이 이미 지워졌으면 정리를 위해 누구나 삭제 가능.
     match /comments/{id} {
-      allow create: if isUs() && request.resource.data.email == myEmail();
-      allow update: if isUs() && resource.data.email == myEmail() && request.resource.data.email == myEmail();
+      allow create: if isUs() && request.resource.data.email == myEmail() && request.resource.data.by == myPerson();
+      allow update: if isUs() && resource.data.email == myEmail()
+        && request.resource.data.email == myEmail() && request.resource.data.by == resource.data.by;
       allow delete: if isUs() && (resource.data.email == myEmail()
         || !exists(/databases/$(database)/documents/$(resource.data.tcol)/$(resource.data.tid)));
     }
     match /reactions/{id} {
-      allow create: if isUs() && request.resource.data.email == myEmail();
+      allow create: if isUs() && request.resource.data.email == myEmail() && request.resource.data.by == myPerson();
       allow update: if false;
       allow delete: if isUs() && (resource.data.email == myEmail()
         || !exists(/databases/$(database)/documents/$(resource.data.tcol)/$(resource.data.tid)));

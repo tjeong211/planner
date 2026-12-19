@@ -8,7 +8,7 @@ const base = `https://www.gstatic.com/firebasejs/${V}/`;
 const connect = a => window.plannerConnect?.(a);
 
 if (!firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith('PASTE')) {
-  connect(null);
+  connect('draft');
 } else {
   window.plannerWaiting?.();
   start().catch(err => {
@@ -42,7 +42,14 @@ async function start() {
       if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request')
         document.getElementById('login-msg').textContent = '로그인하지 못했어요: ' + e.code;
     });
-  acct.onclick = () => A.signOut(auth).then(() => location.reload());
+  // 로그아웃: 이 기기에 남은 개인 데이터(앱 저장값 + Firestore 오프라인 캐시)를 지운 뒤 새로 시작
+  acct.onclick = async () => {
+    acct.disabled = true;
+    window.plannerWipe?.();
+    try { await A.signOut(auth); } catch {}
+    try { await F.terminate(fs); await F.clearIndexedDbPersistence(fs); } catch {}
+    location.reload();
+  };
 
   let connected = false;
   A.onAuthStateChanged(auth, user => {

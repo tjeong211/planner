@@ -41,10 +41,8 @@ header{background:var(--side);color:var(--sidetx)}
 .gear{display:inline-flex;align-items:center;justify-content:center}.gear .ic{width:19px;height:19px}
 .gear:hover{background:#ffffff14}
 .month .ghost{display:inline-flex;align-items:center;justify-content:center}.month .ghost .ic{width:18px;height:18px}
-.me{display:flex;gap:6px}
-.me button{width:38px;height:38px;border-radius:50%;border:2px solid transparent;color:#fff;font-weight:700;font-size:13px;opacity:.55}
-#me-justin{background:var(--j)}#me-heeju{background:var(--h)}
-.me button[aria-pressed=true]{opacity:1;border-color:#fff}
+.me-av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;flex:none}
+.me-av.justin{background:var(--j)}.me-av.heeju{background:var(--h)}.me-av[hidden]{display:none}
 .gear{min-height:38px;min-width:38px;border-radius:19px;border:1px solid #ffffff33;background:transparent;color:inherit;font-size:17px}
 .acct{font-size:13px;padding:0 12px}
 nav{display:flex}
@@ -149,7 +147,7 @@ body:has(section[data-view=wedding].on) .fab,body:has(section[data-view=todo].on
 .wx b{font-size:26px;font-weight:800;line-height:1}.wx small{display:block;font-size:12.5px;color:var(--mute);margin-top:3px}
 .wx .wxt{font-size:13px;color:var(--acc);font-weight:600}
 .next{background:var(--card);border-radius:22px;padding:16px 20px;min-width:min(260px,100%);box-shadow:0 14px 30px -20px #0007}
-.next small{color:var(--acc);font-size:13px;font-weight:500}.next b{display:block;font-size:20px;margin:2px 0;font-weight:700}
+.next small{color:var(--acc);font-size:13px;font-weight:500}.next small.allday{display:block;margin-top:6px;color:var(--ink);font-weight:600}.next b{display:block;font-size:20px;margin:2px 0;font-weight:700}
 .tbody{margin-top:-42px;display:grid;gap:16px}
 .now{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .lane{background:var(--card);border-radius:22px;padding:16px;min-height:180px;box-shadow:0 10px 28px -26px #0008}
@@ -332,7 +330,7 @@ input[type=color]{width:52px;height:44px;padding:3px;border:1px solid var(--line
 .cform{display:grid;gap:8px}
 .cform textarea{width:100%;min-height:52px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);font:inherit;font-size:16px;color:var(--ink);resize:vertical}
 .cbtns{display:flex;gap:8px;justify-content:flex-end}
-.me button.locked{cursor:default}.me button.locked[aria-pressed=false]{opacity:.35}
+
 .who{flex:1;min-height:52px;font-size:18px}.who.justin{background:var(--j)}.who.heeju{background:var(--h)}.who:disabled{opacity:.4}
 
 /* ---- dialog ---- */
@@ -554,10 +552,7 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
   <div class="top">
     <h1><img class="logo" src="favicon.svg" alt="" width="30" height="30"><span>우리 플래너</span></h1>
     <div class="tools">
-      <div class="me" role="group" aria-label="나는 누구">
-        <button id="me-justin" data-me="justin" aria-pressed="false" aria-label="나는 Justin">J</button>
-        <button id="me-heeju" data-me="heeju" aria-pressed="false" aria-label="나는 Heeju">H</button>
-      </div>
+      <span class="me-av" id="me-av" hidden></span>
       <button class="gear" id="open-search" aria-label="검색 (/)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       <button class="gear" id="open-set" aria-label="설정"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button>
       <button class="gear acct" id="acct" hidden>로그아웃</button>
@@ -721,6 +716,9 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
         <button type="button" class="ghost" id="set-citygo">찾기</button><button type="button" class="ghost" id="set-geo">현재 위치</button>
         <select id="set-unit" aria-label="온도 단위"><option value="f">°F</option><option value="c">°C</option></select></div>
       <p class="empty" id="set-wxname" style="margin-top:6px"></p></div>
+    <div><label for="set-cur" style="margin-bottom:6px">예산 통화</label>
+      <select id="set-cur"><option value="USD">USD $</option><option value="KRW">KRW ₩</option></select>
+      <p class="empty" style="margin-top:6px">표시 형식만 바뀌어요. 환율 변환은 하지 않아요.</p></div>
     <div><label style="margin-bottom:6px">휴대폰에 앱으로 설치</label>
       <button type="button" class="ghost" id="set-install">홈 화면에 추가</button>
       <p class="empty" id="set-install-tip" style="margin-top:6px"></p></div>
@@ -756,7 +754,17 @@ const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const DOW=['일','월','화','수','목','금','토'];
 const label=s=>{const d=parse(s);return (d.getMonth()+1)+'월 '+d.getDate()+'일 ('+DOW[d.getDay()]+')'};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const ls={get(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+// 이 기기 저장: 같은 주소(tjeong211.github.io)의 다른 프로젝트와 섞이지 않게 앱 전용 접두사를 붙임
+const LSP='ourplanner.';
+const ls={get(k,f){try{return JSON.parse(localStorage.getItem(LSP+k))??f}catch{return f}},set(k,v){try{localStorage.setItem(LSP+k,JSON.stringify(v))}catch{}},
+  del(k){try{localStorage.removeItem(LSP+k)}catch{}},
+  // 로그아웃: 이 앱이 이 기기에 남긴 값을 모두 지움
+  wipe(){try{Object.keys(localStorage).filter(k=>k.startsWith(LSP)).forEach(k=>localStorage.removeItem(k))}catch{}}};
+// 예전 키(planner.*) 정리: 보기 방식만 옮기고, 개인 데이터(설정·생일·이메일 등)는 지움
+try{const old=k=>localStorage.getItem('planner.'+k);
+  if(old('calMode')&&localStorage.getItem(LSP+'calMode')==null)localStorage.setItem(LSP+'calMode',old('calMode'));
+  ['settings','me','calMode','wx','unsynced','events','todos','wdecisions','wtimeline','wcontacts','witems','wtasks','wbudget','wvendors','wguests','wnotes','comments','reactions','seen'].forEach(k=>localStorage.removeItem('planner.'+k))}catch{}
+window.plannerWipe=()=>ls.wipe();
 
 const W=window.Wedding,SO=window.Social;
 const COLS=['events','todos',...(W?W.cols:[]),...(SO?SO.cols:[])];
@@ -780,39 +788,37 @@ const themeOf=p=>({id:p.id,side:p.side,stx:p.stx,bg:p.bg,band:p.band,card:p.card
 // SCHOOL_VER를 올리면 저장된 학교 일정이 이 목록으로 새로 바뀜.
 const SCHOOL_VER=2;
 const SCHOOL_DEF=[['Staff Prep Day','2026-08-12',''],['First Day of School','2026-08-13',''],['Back to School Night (MS)','2026-09-09',''],['Back to School Night (ES)','2026-09-10',''],['Parent-Teacher Conferences · Early Release','2026-10-14','2026-10-16'],['End of Trimester 1 · Early Release','2026-11-06',''],['Thanksgiving Break','2026-11-23','2026-11-27'],['Winter Break','2026-12-18','2027-01-01'],['Parent-Teacher Conferences · Early Release','2027-02-02','2027-02-04'],['Lincoln Day (No School)','2027-02-08',''],['End of Trimester 2 · Early Release','2027-03-01',''],['Open House (MS)','2027-03-10',''],['Cesar Chavez Day (No School)','2027-03-25','2027-03-26'],['Spring Break','2027-03-29','2027-04-02'],['Open House (ES)','2027-04-07',''],['End-of-Year Prep · Early Release','2027-05-28',''],['Last Day of School · Promotion · Early Release','2027-06-04','']].map(([name,start,end],i)=>({id:'s'+i,name,start,end}));
-// 생일·기념일 처음 값. DAYS_VER를 올리면 저장된 목록이 이걸로 바뀜. (생일 연도는 표시 안 됨)
-const DAYS_VER=1,DAYS_DEF=[{id:'d1',name:'Justin',kind:'bday',date:''},{id:'d2',name:'Heeju',kind:'bday',date:''},{id:'d3',name:'사귄 날',kind:'anniv',date:''}];
-const DEF={schoolVer:SCHOOL_VER,daysVer:DAYS_VER,wx:{name:'Los Angeles',lat:34.05,lon:-118.24,unit:'f'},days:DAYS_DEF,hol:{us:true,school:true},school:SCHOOL_DEF,colors:{justin:'#4f74c8',heeju:'#d0607a',both:'#5d8f6e'},theme:themeOf(PRESETS[0]),
+// 생일·기념일은 개인 정보라 코드에 두지 않음: Firestore 설정(settings/main의 days)에만 저장돼요.
+const DEF={schoolVer:SCHOOL_VER,currency:'USD',wx:{name:'Los Angeles',lat:34.05,lon:-118.24,unit:'f'},days:[],hol:{us:true,school:true},school:SCHOOL_DEF,colors:{justin:'#4f74c8',heeju:'#d0607a',both:'#5d8f6e'},theme:themeOf(PRESETS[0]),
   cats:[{id:'work',name:'Work',color:'#4a6cf7'},{id:'family',name:'Family',color:'#f08c2e'},{id:'church',name:'Church',color:'#8a5cd6'},{id:'us',name:'Us',color:'#0e9a7f'},{id:'wedding',name:'Wedding',color:'#d94f8a'},{id:'etc',name:'기타',color:'#8a8f9e'}],
   weddingDate:''};
 const HEX=/^#[0-9a-f]{6}$/i,hex=(c,f)=>HEX.test(c||'')?c:f;
 // 예전 설정(테마 없음)은 새 기본 테마와 사람 색으로 시작
 const merge=d=>{d=d||{};const o={...structuredClone(DEF),...d};if(!d.theme){o.theme=structuredClone(DEF.theme);o.colors=structuredClone(DEF.colors)}
-  if((d.schoolVer||0)<SCHOOL_VER){o.school=structuredClone(SCHOOL_DEF);o.schoolVer=SCHOOL_VER}
-  if((d.daysVer||0)<DAYS_VER){o.days=structuredClone(DAYS_DEF);o.daysVer=DAYS_VER}return o};
-let SET=merge(ls.get('planner.settings',null));
+  if((d.schoolVer||0)<SCHOOL_VER){o.school=structuredClone(SCHOOL_DEF);o.schoolVer=SCHOOL_VER}return o};
+let SET=merge(ls.get('theme',null));
 const PALETTE=['#2f5bea','#4a6cf7','#0ea5e9','#0e9a7f','#4caf50','#e0a100','#f08c2e','#e5476d','#d94f8a','#8a5cd6','#6b4f3a','#8a8f9e'];
 function applyColors(colors=SET.colors,theme=SET.theme){const r=document.documentElement.style;
   r.setProperty('--j',hex(colors.justin,DEF.colors.justin));r.setProperty('--h',hex(colors.heeju,DEF.colors.heeju));r.setProperty('--b',hex(colors.both,DEF.colors.both));
   THEME_KEYS.forEach(([k])=>r.setProperty('--'+(k==='stx'?'sidetx':k),hex(theme?.[k],DEF.theme[k])));
   r.colorScheme=theme?.dark?'dark':'light'}
-function saveSettings(patch){SET={...SET,...patch};ls.set('planner.settings',SET);applyColors();render();
+function saveSettings(patch){SET={...SET,...patch};ls.set('theme',{theme:SET.theme,colors:SET.colors});applyColors();render();
   if(db)db.doc('settings/main').set(SET).catch(()=>status('설정을 저장하지 못했어요.'))}
 const catOf=id=>SET.cats.find(c=>c.id===id);
-let db=null,myEmail='',meLocked=false,me=ls.get('planner.me','justin'),calMonth=new Date(),selDay=ymd(new Date()),calMode=ls.get('planner.calMode','month'),calF='all',catF='all',todoF='all';
+let db=null,myEmail='',me=null,calMonth=new Date(),selDay=ymd(new Date()),calMode=ls.get('calMode','month'),calF='all',catF='all',todoF='all';
 calMonth.setDate(1);
 
 /* ---- storage: shared db, or this-device fallback ---- */
 const save=(col,item)=>{
   if(db) return db.doc(col+'/'+item.id).set(item).catch(()=>status('저장하지 못했어요. 다시 시도해 주세요.'));
-  const i=S[col].findIndex(x=>x.id===item.id);i<0?S[col].push(item):S[col][i]=item;ls.set('planner.'+col,S[col]);ls.set('planner.unsynced',true);render();
+  const i=S[col].findIndex(x=>x.id===item.id);i<0?S[col].push(item):S[col][i]=item;ls.set(col,S[col]);ls.set('unsynced',true);render();
 };
 const remove=(col,id)=>{
   // 항목이 지워지면 그 댓글·반응도 정리 (항목 삭제가 끝난 뒤에 해야 보안 규칙이 허용함)
   const after=()=>{if(SO&&!SO.cols.includes(col))SO.cleanup(col+'/'+id)};
   if(db) return db.doc(col+'/'+id).delete().then(after,()=>status('삭제하지 못했어요.'));
   setTimeout(after);
-  S[col]=S[col].filter(x=>x.id!==id);ls.set('planner.'+col,S[col]);ls.set('planner.unsynced',true);render();
+  S[col]=S[col].filter(x=>x.id!==id);ls.set(col,S[col]);ls.set('unsynced',true);render();
 };
 function status(t){$('status').textContent=t}
 
@@ -905,12 +911,12 @@ const WXI={sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l
 const wxKind=c=>c===0?['sun','맑음']:c<=2?['part','구름 조금']:c===3?['cloud','흐림']:c<=48?['fog','안개']:c<=67||(c>=80&&c<=82)?['rain','비']:c<=86?['snow','눈']:['storm','뇌우'];
 let wxBusy=false;
 function drawWx(){
-  const w=SET.wx||DEF.wx,c=ls.get('planner.wx',null),key=w.lat+','+w.lon+','+w.unit;
+  const w=SET.wx||DEF.wx,c=ls.get('wx',null),key=w.lat+','+w.lon+','+w.unit;
   if(c&&c.k===key&&c.d?.current){const d=c.d,[ic,txt]=wxKind(d.current.weather_code),u='°';
     $('t-wx').innerHTML=`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${WXI[ic]}</svg><div><span class="wxt">${esc(w.name)} · ${txt}</span><br><b>${Math.round(d.current.temperature_2m)}${u}${w.unit==='c'?'C':'F'}</b><small>최고 ${Math.round(d.daily.temperature_2m_max[0])}${u} · 최저 ${Math.round(d.daily.temperature_2m_min[0])}${u} · 비 ${d.daily.precipitation_probability_max[0]??0}%</small></div>`}
   if((!c||c.k!==key||Date.now()-c.at>18e5)&&!wxBusy){wxBusy=true;
     fetch(`https://api.open-meteo.com/v1/forecast?latitude=${w.lat}&longitude=${w.lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=1&temperature_unit=${w.unit==='c'?'celsius':'fahrenheit'}`)
-      .then(r=>r.ok?r.json():Promise.reject()).then(d=>{ls.set('planner.wx',{k:key,at:Date.now(),d});wxBusy=false;drawWx()}).catch(()=>{wxBusy=false})}
+      .then(r=>r.ok?r.json():Promise.reject()).then(d=>{ls.set('wx',{k:key,at:Date.now(),d});wxBusy=false;drawWx()}).catch(()=>{wxBusy=false})}
 }
 
 /* ---- views ---- */
@@ -928,7 +934,10 @@ function renderToday(){
   if(next){const [h,m]=next.start.split(':').map(Number),mins=h*60+m-(d.getHours()*60+d.getMinutes());
     const left=mins>=60?Math.floor(mins/60)+'시간 뒤':mins+'분 뒤';
     $('t-next').innerHTML=`<small>다음 일정 · ${left}</small><b>${esc(fmt(next.start))} ${esc(next.title)}</b><small>${NAMES[next.owner]||''}${catOf(next.cat)?' · '+esc(catOf(next.cat).name):''}</small>`;
-  }else $('t-next').innerHTML='<small>다음 일정</small><b>오늘 남은 일정 없음</b><small>편하게 쉬어요</small>';
+  }else $('t-next').innerHTML='<small>다음 일정</small><b>남은 시간 일정 없음</b><small>편하게 쉬어요</small>';
+  // 종일 일정이 있으면 한 줄로 보여줌 (예: 오늘 종일: 저녁 약속 (Heeju))
+  const allDay=todays.filter(e=>(!e.start||e.pos==='mid')&&(!e.wtask||e.wkind==='day'));
+  if(allDay.length)$('t-next').insertAdjacentHTML('beforeend',`<small class="allday">오늘 종일: ${allDay.map(e=>esc(e.title)+(NAMES[e.owner]?' ('+esc(NAMES[e.owner])+')':'')).join(', ')}</small>`);
   $('t-lanes').innerHTML=['justin','both','heeju'].map(o=>{
     const list=evOn(t,o).filter(e=>e.wkind!=='task');
     return `<div class="lane ${o}"><h3>${NAMES[o]}</h3>${list.map(e=>evRow(e)).join('')||'<p class="empty">일정 없음</p>'}</div>`;
@@ -1050,12 +1059,14 @@ function renderTodo(){
 function resolveMe(){
   if(!db||!myEmail||!setLoaded)return;
   const acc=SET.accounts||{},p=acc[myEmail];
-  if(p){if(me!==p||!meLocked){me=p;meLocked=true;ls.set('planner.me',me)}if($('who-dlg').open)$('who-dlg').close();return}
+  if(p){me=p;if($('who-dlg').open)$('who-dlg').close();return}
   if(!$('who-dlg').open){const taken=Object.values(acc);
     $('who-btns').innerHTML=['justin','heeju'].map(k=>`<button type="button" class="btn who ${k}" data-whoami="${k}" ${taken.includes(k)?'disabled':''}>${NAMES[k]}${taken.includes(k)?' (이미 연결됨)':''}</button>`).join('');
     $('who-mail').textContent=myEmail;$('who-dlg').showModal()}
 }
-function claimMe(p){saveSettings({accounts:{...(SET.accounts||{}),[myEmail]:p}});me=p;meLocked=true;ls.set('planner.me',me);$('who-dlg').close();render()}
+// 올린 사람은 로그인 계정에서만 가져옴 (보안 규칙도 같은 걸 검사). 원래 항목을 고칠 땐 기록된 값을 그대로 둠
+function author(old){if(old)return old.byEmail?{by:old.by,byEmail:old.byEmail}:old.by?{by:old.by}:{};return myEmail?{by:me,byEmail:myEmail}:{by:me}}
+function claimMe(p){me=p;saveSettings({accounts:{...(SET.accounts||{}),[myEmail]:p}});$('who-dlg').close();render()}
 // 다시 그릴 때 쓰던 댓글이 지워지지 않게 보존
 function keepDrafts(fn){
   const kept=[...document.querySelectorAll('.cform textarea')].map(t=>[t.form.dataset.cnew?'n:'+t.form.dataset.cnew:'u:'+t.form.dataset.cupd,t.value,t===document.activeElement,t.selectionStart]);
@@ -1069,8 +1080,10 @@ function keepDrafts(fn){
 }
 function render(){keepDrafts(render0)}
 function render0(){
-  resolveMe();
-  document.querySelectorAll('[data-me]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.me===me);b.classList.toggle('locked',meLocked)});
+  // 로그인 확인 전, 또는 이 계정이 누구인지 정해지기 전에는 아무것도 그리지 않음
+  if(!db&&!localMode)return;
+  resolveMe();if(!me)return;
+  const av=$('me-av');av.hidden=false;av.className='me-av '+me;av.textContent=NAMES[me][0];av.title=(NAMES[me]||'')+(myEmail?' · '+myEmail:'');
   renderToday();renderCal();renderTodo();renderEvent();drawThread();
   W?.render(P);
 }
@@ -1135,7 +1148,7 @@ $('e-cancel').onclick=()=>$('dlg').close();
 $('e-del').onclick=()=>{if(editing)remove('events',editing.id);$('dlg').close()};
 $('e-form').addEventListener('submit',ev=>{
   ev.preventDefault();
-  const item={id:editing?.id||uid(),title:$('e-name').value.trim(),date:$('e-date').value,endDate:$('e-enddate').value>$('e-date').value?$('e-enddate').value:'',start:$('e-start').value,end:$('e-end').value,owner,cat,note:$('e-note').value.trim(),rep:$('e-rep').value,until:$('e-rep').value?$('e-until').value:'',by:editing?.by||me};
+  const item={id:editing?.id||uid(),title:$('e-name').value.trim(),date:$('e-date').value,endDate:$('e-enddate').value>$('e-date').value?$('e-enddate').value:'',start:$('e-start').value,end:$('e-end').value,owner,cat,note:$('e-note').value.trim(),rep:$('e-rep').value,until:$('e-rep').value?$('e-until').value:'',...author(editing)};
   if(!item.title||!item.date)return;
   save('events',item);$('dlg').close();selDay=item.date;
 });
@@ -1156,8 +1169,7 @@ document.addEventListener('click',ev=>{
   const wg=t.closest('[data-wgo]');if(wg){if($('search-dlg').open)$('search-dlg').close();if($('day-dlg').open)$('day-dlg').close();if(wg.dataset.wgo)W?.go(wg.dataset.wgo);location.hash='wedding';render();return}
   const st=t.closest('[data-strip]');if(st){selDay=st.dataset.strip;const d=parse(selDay);calMonth=new Date(d.getFullYear(),d.getMonth(),1);location.hash='calendar';return renderCal()}
   const day=t.closest('[data-day]');if(day){selDay=day.dataset.day;const d=parse(selDay);if(d.getMonth()!==calMonth.getMonth()){calMonth=new Date(d.getFullYear(),d.getMonth(),1)}renderCal();$('day-dlg').showModal();return}
-  const md=t.closest('[data-mode]');if(md){calMode=md.dataset.mode;ls.set('planner.calMode',calMode);return renderCal()}
-  const mb=t.closest('[data-me]');if(mb){if(meLocked)return status(`로그인한 계정(${myEmail})은 ${NAMES[me]}(으)로 정해져 있어요.`);me=mb.dataset.me;ls.set('planner.me',me);return render()}
+  const md=t.closest('[data-mode]');if(md){calMode=md.dataset.mode;ls.set('calMode',calMode);return renderCal()}
   const wb=t.closest('[data-whoami]');if(wb&&$('who-dlg').open){claimMe(wb.dataset.whoami);return}
   if(t.closest('[data-tf]')){todoF=t.closest('[data-tf]').dataset.tf;return renderTodo()}
   const sr=t.closest('[data-star]');if(sr){const x=S.todos.find(y=>y.id===sr.dataset.star);if(x)save('todos',{...x,pri:!x.pri});return}
@@ -1173,12 +1185,12 @@ document.addEventListener('change',ev=>{
 $('d-owner').addEventListener('change',()=>$('d-owner').dataset.touched=1);
 $('day-close').onclick=()=>$('day-dlg').close();
 $('t-add').addEventListener('submit',ev=>{ev.preventDefault();const text=$('t-text').value.trim();if(!text)return;
-  save('todos',{id:uid(),text,owner:me,due:ymd(new Date()),done:false,by:me});$('t-text').value=''});
+  save('todos',{id:uid(),text,owner:me,due:ymd(new Date()),done:false,...author()});$('t-text').value=''});
 const shiftCal=n=>{if(calMode==='week'){const d=parse(selDay);d.setDate(d.getDate()+7*n);selDay=ymd(d);calMonth=new Date(d.getFullYear(),d.getMonth(),1)}else calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+n,1);renderCal()};
 $('c-prev').onclick=()=>shiftCal(-1);$('c-next').onclick=()=>shiftCal(1);
 $('c-today').onclick=()=>{const d=new Date();calMonth=new Date(d.getFullYear(),d.getMonth(),1);selDay=ymd(d);renderCal()};
 $('d-form').addEventListener('submit',ev=>{ev.preventDefault();const text=$('d-text').value.trim();if(!text)return;
-  save('todos',{id:uid(),text,owner:$('d-owner').value,due:$('d-due').value,done:false,by:me});$('d-text').value='';$('d-due').value=''});
+  save('todos',{id:uid(),text,owner:$('d-owner').value,due:$('d-due').value,done:false,...author()});$('d-text').value='';$('d-due').value=''});
 
 /* ---- 검색 ---- */
 function runSearch(){
@@ -1229,12 +1241,12 @@ function drawSet(){
   $('set-theme').innerHTML=THEME_KEYS.map(([k,n])=>`<div class="pcol"><b>${n}</b><input type="color" data-tk="${k}" value="${hex(draft.theme[k],'#888888')}" aria-label="${n} 색"></div>`).join('');
   $('set-people').innerHTML=['justin','heeju','both'].map(k=>`<div class="pcol"><b style="color:${hex(draft.colors[k],'#888')}">${NAMES[k]}</b><input type="color" data-pc="${k}" value="${hex(draft.colors[k],'#888888')}" aria-label="${NAMES[k]} 색"></div>`).join('');
   $('set-days').innerHTML=draft.days.map((x,i)=>`<div class="srow"><input type="text" data-dn="${i}" value="${esc(x.name)}" placeholder="이름 (예: Heeju, 사귄 날)" aria-label="이름" style="min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);flex:1;min-width:0"><select data-dk="${i}" aria-label="종류"><option value="bday"${x.kind==='bday'?' selected':''}>생일</option><option value="anniv"${x.kind==='anniv'?' selected':''}>기념일</option></select><input type="date" data-dd="${i}" value="${esc(x.date)}" aria-label="날짜"><button type="button" class="x" data-ddel="${i}" aria-label="삭제">×</button></div>`).join('')||'<p class="empty">아직 없어요</p>';
-  $('set-wxname').textContent='지금 위치: '+(draft.wx.name||'');$('set-unit').value=draft.wx.unit||'f';installTip();
+  $('set-wxname').textContent='지금 위치: '+(draft.wx.name||'');$('set-unit').value=draft.wx.unit||'f';$('set-cur').value=draft.currency;installTip();
   $('set-hol-us').checked=draft.hol.us!==false;$('set-hol-school').checked=draft.hol.school!==false;
   $('set-school').innerHTML=draft.school.map((x,i)=>`<div class="srow wrap"><input type="text" data-sn="${i}" value="${esc(x.name)}" placeholder="예: 겨울방학" aria-label="이름" style="min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);flex:1 1 100%;min-width:0"><input type="date" data-ss="${i}" value="${esc(x.start)}" aria-label="시작"><span class="empty">~</span><input type="date" data-se="${i}" value="${esc(x.end)}" aria-label="끝"><button type="button" class="x" data-sdel="${i}" aria-label="삭제">×</button></div>`).join('')||'<p class="empty">아직 없어요</p>';
   $('set-cats').innerHTML=draft.cats.map((c,i)=>`<div class="srow"><input type="color" data-cc="${i}" value="${hex(c.color,'#888888')}" aria-label="카테고리 색"><input type="text" data-cn="${i}" value="${esc(c.name)}" aria-label="카테고리 이름" style="min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg)"><button type="button" class="x" data-cdel="${i}" aria-label="삭제">×</button></div>`).join('');
 }
-$('open-set').onclick=()=>{draft=structuredClone({colors:SET.colors,cats:SET.cats,theme:SET.theme,days:SET.days||[],hol:{us:SET.hol?.us!==false,school:SET.hol?.school!==false},school:SET.school||[],wx:SET.wx||DEF.wx});drawSet();$('set-dlg').showModal()};
+$('open-set').onclick=()=>{draft=structuredClone({colors:SET.colors,cats:SET.cats,theme:SET.theme,days:SET.days||[],hol:{us:SET.hol?.us!==false,school:SET.hol?.school!==false},school:SET.school||[],wx:SET.wx||DEF.wx,currency:SET.currency==='KRW'?'KRW':'USD'});drawSet();$('set-dlg').showModal()};
 $('set-cancel').onclick=()=>$('set-dlg').close();
 $('set-dlg').addEventListener('close',()=>applyColors());
 /* 모든 팝업: 오른쪽 위 X, 바깥 탭하면 닫기 */
@@ -1256,6 +1268,7 @@ $('set-geo').onclick=()=>{if(!navigator.geolocation)return;$('set-wxname').textC
     ()=>{$('set-wxname').textContent='위치 권한이 없어요. 도시 이름으로 찾아 주세요.'})};
 $('set-city').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('set-citygo').click()}});
 $('set-unit').onchange=()=>{draft.wx={...draft.wx,unit:$('set-unit').value}};
+$('set-cur').onchange=()=>{draft.currency=$('set-cur').value};
 $('set-addschool').onclick=()=>{draft.school.push({id:uid(),name:'',start:'',end:''});drawSet();$('set-school').querySelector('.srow:last-child input[type=text]').focus()};
 $('set-addday').onclick=()=>{draft.days.push({id:uid(),name:'',kind:'bday',date:''});drawSet();$('set-days').querySelector('.srow:last-child input[type=text]').focus()};
 $('set-addcat').onclick=()=>{draft.cats.push({id:'c'+uid(),name:'새 카테고리',color:PALETTE[draft.cats.length%PALETTE.length]});drawSet();$('set-cats').querySelector('.srow:last-child input[type=text]').select()};
@@ -1276,12 +1289,12 @@ $('set-dlg').addEventListener('click',ev=>{const t=ev.target;
   const pb=t.closest('[data-preset]');if(pb){const p=PRESETS.find(x=>x.id===pb.dataset.preset);draft.theme=themeOf(p);draft.colors={justin:p.j,heeju:p.h,both:p.b};drawSet();applyColors(draft.colors,draft.theme)}});
 $('set-form').addEventListener('submit',ev=>{ev.preventDefault();
   draft.cats=draft.cats.map(c=>({...c,name:c.name.trim()||'이름 없음'}));
-  saveSettings({colors:draft.colors,cats:draft.cats,theme:draft.theme,days:draft.days.filter(x=>x.date).map(x=>({...x,name:x.name.trim()||'이름 없음'})),wx:draft.wx,hol:draft.hol,school:draft.school.filter(x=>x.start).map(x=>({...x,name:x.name.trim()||'학교 일정',end:x.end&&x.end>x.start?x.end:''}))});$('set-dlg').close()});
+  saveSettings({colors:draft.colors,cats:draft.cats,theme:draft.theme,days:draft.days.filter(x=>x.date).map(x=>({...x,name:x.name.trim()||'이름 없음'})),wx:draft.wx,currency:draft.currency,hol:draft.hol,school:draft.school.filter(x=>x.start).map(x=>({...x,name:x.name.trim()||'학교 일정',end:x.end&&x.end>x.start?x.end:''}))});$('set-dlg').close()});
 
 /* ---- boot ---- */
 applyColors();
 route();render();
-setInterval(renderToday,60000);
+setInterval(()=>{if(me)renderToday()},60000);
 // Firebase가 로그인 화면을 띄우는 중이면 기다림(예전엔 15초 뒤 이 기기 저장 모드로 넘어가 버렸음)
 let started=false,fbAlive=false;
 const timer=setTimeout(()=>{if(!db&&!started&&!fbAlive)fallback()},15000);
@@ -1289,26 +1302,31 @@ window.plannerWaiting=()=>{fbAlive=true;clearTimeout(timer)};
 window.plannerStatus=status;
 function fallback(){
   started=true;
-  COLS.forEach(c=>S[c]=ls.get('planner.'+c,[]));
-  if(!fbAlive){localMode=true;render()}
-  if(!fbAlive)status('초안 모드: Firebase 설정 전이라 이 기기(브라우저)에만 저장돼요.');render();
+  $('login-msg').textContent='연결하지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.';
+}
+// Firebase 설정이 아직 없을 때만(개발용) 이 기기에만 저장하는 초안 모드
+function draftMode(){
+  started=true;localMode=true;me='justin';$('login').hidden=true;
+  COLS.forEach(c=>S[c]=ls.get(c,[]));
+  status('초안 모드: Firebase 설정 전이라 이 기기(브라우저)에만 저장돼요.');render();
 }
 window.plannerConnect=a=>{
   clearTimeout(timer);
+  if(a==='draft'){if(!started)draftMode();return}
   if(!a){if(!started)fallback();return}
   if(db)return;
   started=true;db=a;myEmail=a.email||'';status('');
-  const unsynced=ls.get('planner.unsynced',false);
+  const unsynced=ls.get('unsynced',false);
   COLS.forEach(col=>{let first=true;db.collection(col).onSnapshot(s=>{
     S[col]=s.docs.map(d=>({...d.data(),id:d.id}));
     // 연결 전에 이 기기에만 저장된 항목은 처음 한 번 공유 저장소로 올림
     if(first){first=false;loadedCols.add(col);if(unsynced){const ids=new Set(S[col].map(x=>x.id));
-      ls.get('planner.'+col,[]).filter(x=>x&&x.id&&!ids.has(x.id)).forEach(x=>db.doc(col+'/'+x.id).set(x).catch(()=>{}));}
-      try{localStorage.removeItem('planner.'+col)}catch{}}
+      ls.get(col,[]).filter(x=>x&&x.id&&!ids.has(x.id)).forEach(x=>db.doc(col+'/'+x.id).set(x).catch(()=>{}));}
+      ls.del(col)}
     render();
   },e=>{if(e?.code!=='permission-denied')status('데이터를 불러오지 못했어요. 새로고침해 주세요.')})});
-  ls.set('planner.unsynced',false);
-  db.doc('settings/main').onSnapshot(s=>{setLoaded=true;if(!s.exists)render();if(s.exists){SET=merge(s.data());ls.set('planner.settings',SET);applyColors();render()}},()=>{});
+  ls.del('unsynced');
+  db.doc('settings/main').onSnapshot(s=>{setLoaded=true;if(!s.exists)render();if(s.exists){SET=merge(s.data());ls.set('theme',{theme:SET.theme,colors:SET.colors});applyColors();render()}},()=>{});
 };
 }
 </script>
