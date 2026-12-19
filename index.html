@@ -328,7 +328,8 @@ form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);bord
 @media(prefers-reduced-motion:no-preference){.day,.ev,.btn,nav a{transition:background .15s}}
 /* ---- 제목 폰트: 도현 ---- */
 .sel select{font-size:17px}.sel span{font-size:13px}
-h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.sel select,.sel span{font-family:"Do Hyeon",var(--f);font-weight:400!important;letter-spacing:0}
+.mode button,#c-today{font-size:17px}
+h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.sel select,.sel span,.mode button,#c-today{font-family:"Do Hyeon",var(--f);font-weight:400!important;letter-spacing:0}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
