@@ -658,7 +658,7 @@ function evRow(e,showDate){
   const live=e.date===t&&e.start&&e.start<=n&&(!e.end||e.end>n);
   return `<button class="ev ${esc(e.owner)}${past?' past':''}${live?' live':''}" ${e.wtask?'data-wgo':'data-ev'}="${esc(e.id)}">
     <time>${e.start?esc(fmt(e.start).replace(/ (AM|PM)$/,''))+'<i class="ap2">'+fmt(e.start).slice(-2)+'</i>':'하루'}</time>
-    <span><b>${esc(e.title)}</b><small>${catTag(e)}${e.rep?'<span class="reptag">↻ '+REP[e.rep]+'</span> ':''}${showDate?esc(label(e.date))+' · ':''}${e.end?esc(fmtR(e.start,e.end))+' ':''}${e.owner!=='both'||showDate?'<span class="tag '+e.owner+'">'+NAMES[e.owner]+'</span> ':''}${esc(e.note||'')}</small></span>
+    <span><b>${esc(e.title)}</b><small>${NAMES[e.owner]?'<span class="tag '+esc(e.owner)+'">'+NAMES[e.owner]+'</span> ':''}${catTag(e)}${showDate?esc(label(e.date))+' · ':''}${e.end?esc(fmtR(e.start,e.end))+' ':''}${e.rep?'<span class="reptag">↻ '+REP[e.rep]+'</span> ':''}${e.note?'· '+esc(e.note):''}</small></span>
   </button>`;
 }
 const filterBtns=(cur,attr)=>['all','justin','heeju','both'].map(k=>`<button data-${attr}="${k}" aria-pressed="${cur===k}">${k==='all'?'전체':NAMES[k]}</button>`).join('');
