@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>우리 플래너</title>
-<meta name="claude:search" content="두 사람이 함께 쓰는 공유 플래너. 각자 일정과 같이 하는 일정을 올리고, 오늘 대시보드, 월간 캘린더, 우리 일정, 할 일 탭으로 확인한다. 일정마다 Work, Family, Church 같은 카테고리를 고를 수 있고, 사람마다 색이 다른 깔끔한 일정 앱 같은 모습. 커플 캘린더, 공유 다이어리, 가족 일정표와 비슷하다.">
+<meta name="claude:search" content="두 사람이 함께 쓰는 공유 플래너. 각자 일정과 같이 하는 일정을 올리고, 오늘 대시보드, 월간 캘린더, 우리 일정, 할 일, 결혼 준비 탭으로 확인한다. 결혼 탭에는 체크리스트, 예산, 업체 후보 비교, 하객 명단, 자료 모음이 있다. 카테고리와 사람별 색을 직접 고를 수 있는 깔끔한 일정 앱 같은 모습. 커플 캘린더, 공유 다이어리, 가족 일정표와 비슷하다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -13,7 +13,7 @@
 --ink:light-dark(#171a26,#eef0f6);--mute:light-dark(#5d6275,#9ca1b4);
 --band:#171a26;--bandink:#f4f5fa;
 --j:#2f5bea;--h:#e5476d;--b:#0e9a7f;
---jt:light-dark(#e8eefe,#1c2650);--ht:light-dark(#fde9ee,#47192a);--bt:light-dark(#e2f6f1,#123b33)}
+--jt:color-mix(in srgb,var(--j) 13%,var(--bg));--ht:color-mix(in srgb,var(--h) 13%,var(--bg));--bt:color-mix(in srgb,var(--b) 13%,var(--bg))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
@@ -107,9 +107,10 @@ section[data-view]{display:none}section[data-view].on{display:block}
 
 
 /* categories: neutral so person colours stay clear */
-.cat{display:inline-block;font-size:12px;font-weight:700;padding:0 8px;border-radius:6px;border:1px solid var(--mute);color:var(--ink);white-space:nowrap}
+.cat{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:0 8px;border-radius:6px;border:1px solid var(--line);color:var(--ink);white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
 .cats{display:flex;gap:6px;flex-wrap:wrap}
-.cats button{flex:1 1 70px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:700}
+.cats button{flex:1 1 70px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .cats button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .filters .cb{min-height:34px;font-size:14px;border-style:dashed}
 /* dialog */
@@ -126,9 +127,46 @@ form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);bord
 .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .del{margin-right:auto;color:var(--h);border-color:var(--h)}
 
+/* settings */
+.gear{min-height:40px;min-width:40px;border-radius:20px;border:1px solid #ffffff40;background:transparent;color:inherit;font-size:18px}
+.srow{display:flex;gap:8px;align-items:center}
+.srow input[type=text]{flex:1}
+input[type=color]{width:52px;height:44px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--bg);flex:none}
+.swatches{display:flex;gap:6px;flex-wrap:wrap}
+.swatches button{width:30px;height:30px;border-radius:50%;border:2px solid var(--bg);box-shadow:0 0 0 1px var(--line)}
+.pcol{display:grid;gap:6px}
+.pcol b{font-size:15px}
+#set-form{max-height:86vh;overflow:auto}
+
+/* wedding */
+.wdate{min-width:180px}
+.wdate input{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px}
+.wsum{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.wsum>div{background:var(--bt);border-radius:16px;padding:16px 20px;display:grid;gap:2px;flex:1 1 220px}
+.wsum b{font:800 clamp(30px,5vw,42px)/1.05 "Gothic A1",sans-serif;color:var(--b)}
+.wsum small{color:var(--mute)}
+.bar{height:10px;border-radius:5px;background:var(--bg);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--b)}
+.wsub{margin-bottom:14px}
+.wgroup{margin-bottom:12px}
+.wnums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.wnums div{background:var(--soft);border-radius:14px;padding:12px 16px;display:grid}
+.wnums small{color:var(--mute);font-size:13px}.wnums b{font-size:24px}.wnums .over{color:var(--h)}
+.wtable{width:100%;border-collapse:collapse}.wtable th,.wtable td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+.wfield{font-size:18px;margin:18px 0 8px}
+.wcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.wcard{background:var(--soft);border-radius:14px;padding:14px;display:grid;gap:6px;border:2px solid transparent}
+.wcard.chosen{border-color:var(--b)}
+.wcard p{margin:0;font-size:14px}.wcard a{color:var(--j);font-size:14px}
+.wtop{display:flex;justify-content:space-between;gap:8px}
+.stars{color:#e0a100}.stars span{color:var(--line)}
+.wcard .acts{justify-content:space-between;align-items:center}
+
 @media(max-width:860px){.now,.grid2{grid-template-columns:minmax(0,1fr)}.lane{min-height:0}}
 @media(prefers-reduced-motion:no-preference){.day,.ev,.btn{transition:background .15s}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;color:var(--mute)}.stack td:empty{display:none}}
 </style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header>
@@ -138,9 +176,10 @@ form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);bord
       <button id="me-justin" data-me="justin" aria-pressed="false">Justin</button>
       <button id="me-heeju" data-me="heeju" aria-pressed="false">희주</button>
     </div>
+    <button class="gear" id="open-set" aria-label="색깔과 카테고리 설정">⚙</button>
   </div>
   <nav class="wrap" aria-label="탭">
-    <a href="#today">오늘</a><a href="#calendar">캘린더</a><a href="#together">우리</a><a href="#todo">할 일</a>
+    <a href="#today">오늘</a><a href="#calendar">캘린더</a><a href="#together">우리</a><a href="#todo">할 일</a><a href="#wedding">결혼</a>
   </nav>
 </header>
 <div id="status"></div>
@@ -200,6 +239,9 @@ form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);bord
     </div>
   </section>
 
+  <!-- 5. 결혼 (wedding.js) -->
+  <section data-view="wedding"><div id="w-root"></div></section>
+
   <p class="sample" id="sample-note"></p>
 </main>
 
@@ -220,13 +262,7 @@ form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);bord
       </div>
     </div>
     <div><label style="margin-bottom:4px">카테고리</label>
-      <div class="cats" id="e-cat">
-        <button type="button" data-c="work">Work</button>
-        <button type="button" data-c="family">Family</button>
-        <button type="button" data-c="church">Church</button>
-        <button type="button" data-c="us">Us</button>
-        <button type="button" data-c="etc">기타</button>
-      </div>
+      <div class="cats" id="e-cat"></div>
     </div>
     <label>메모<textarea id="e-note" rows="2" placeholder="장소, 준비물 등"></textarea></label>
     <div class="acts">
@@ -237,9 +273,24 @@ form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);bord
   </form>
 </dialog>
 
+<dialog id="set-dlg">
+  <form class="ed" id="set-form" method="dialog">
+    <h3>색깔과 카테고리</h3>
+    <div><label style="margin-bottom:6px">사람별 색</label><div class="two" id="set-people"></div></div>
+    <div><label style="margin-bottom:6px">카테고리 (이름과 색)</label><div id="set-cats" style="display:grid;gap:8px"></div>
+      <button type="button" class="ghost" id="set-addcat" style="margin-top:8px">+ 카테고리 추가</button></div>
+    <p class="empty">카테고리를 지워도 이미 만든 일정은 남아요(라벨만 안 보여요).</p>
+    <div class="acts">
+      <button type="button" class="ghost del" id="set-reset">기본값으로</button>
+      <button type="button" class="ghost" id="set-cancel">취소</button>
+      <button class="btn">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="wedding.js"></script>
 <script>
 {
-const CATS={work:'Work',family:'Family',church:'Church',us:'Us',etc:'기타'};
 const NAMES={justin:'Justin',heeju:'희주',both:'우리'};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -251,7 +302,18 @@ const label=s=>{const d=parse(s);return (d.getMonth()+1)+'월 '+d.getDate()+'일
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const ls={get(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 
-const S={events:[],todos:[]};
+const W=window.Wedding;
+const COLS=['events','todos',...(W?W.cols:[])];
+const S={};COLS.forEach(c=>S[c]=[]);
+const DEF={colors:{justin:'#2f5bea',heeju:'#e5476d',both:'#0e9a7f'},
+  cats:[{id:'work',name:'Work',color:'#4a6cf7'},{id:'family',name:'Family',color:'#f08c2e'},{id:'church',name:'Church',color:'#8a5cd6'},{id:'us',name:'Us',color:'#0e9a7f'},{id:'wedding',name:'Wedding',color:'#d94f8a'},{id:'etc',name:'기타',color:'#8a8f9e'}],
+  weddingDate:''};
+const HEX=/^#[0-9a-f]{6}$/i,hex=(c,f)=>HEX.test(c||'')?c:f;
+let SET={...structuredClone(DEF),...ls.get('planner.settings',{})};
+const PALETTE=['#2f5bea','#4a6cf7','#0ea5e9','#0e9a7f','#4caf50','#e0a100','#f08c2e','#e5476d','#d94f8a','#8a5cd6','#6b4f3a','#8a8f9e'];
+function applyColors(){const r=document.documentElement.style;r.setProperty('--j',hex(SET.colors.justin,DEF.colors.justin));r.setProperty('--h',hex(SET.colors.heeju,DEF.colors.heeju));r.setProperty('--b',hex(SET.colors.both,DEF.colors.both))}
+function saveSettings(patch){SET={...SET,...patch};ls.set('planner.settings',SET);applyColors();render()}
+const catOf=id=>SET.cats.find(c=>c.id===id);
 let db=null,me=ls.get('planner.me','justin'),calMonth=new Date(),selDay=ymd(new Date()),calF='all',catF='all',todoF='all';
 calMonth.setDate(1);
 
@@ -268,14 +330,15 @@ function status(t){$('status').textContent=t}
 
 /* ---- helpers ---- */
 const byTime=(a,b)=>(a.date+(a.start||'00:00')).localeCompare(b.date+(b.start||'00:00'));
-const evOn=(day,who,cat)=>S.events.filter(e=>e.date===day&&(!who||who==='all'||e.owner===who)&&(!cat||cat==='all'||e.cat===cat)).sort(byTime);
-const catTag=e=>e.cat&&CATS[e.cat]?`<span class="cat">${CATS[e.cat]}</span> `:'';
+const wEvents=()=>(S.wtasks||[]).filter(x=>x.due&&!x.done).map(x=>({id:x.id,title:'[결혼] '+x.text,date:x.due,owner:x.owner||'both',cat:'wedding',wtask:true}));
+const evOn=(day,who,cat)=>[...S.events,...wEvents()].filter(e=>e.date===day&&(!who||who==='all'||e.owner===who)&&(!cat||cat==='all'||e.cat===cat)).sort(byTime);
+const catTag=e=>{const c=catOf(e.cat);return c?`<span class="cat"><i class="dot" style="background:${hex(c.color,'#888')}"></i>${esc(c.name)}</span> `:''};
 const nowHM=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
 function evRow(e,showDate){
   const t=ymd(new Date()),n=nowHM();
   const past=e.date<t||(e.date===t&&e.end&&e.end<n);
   const live=e.date===t&&e.start&&e.start<=n&&(!e.end||e.end>n);
-  return `<button class="ev ${e.owner}${past?' past':''}${live?' live':''}" data-ev="${esc(e.id)}">
+  return `<button class="ev ${esc(e.owner)}${past?' past':''}${live?' live':''}" ${e.wtask?'data-wgo':'data-ev'}="${esc(e.id)}">
     <time>${esc(e.start||'하루')}</time>
     <span><b>${esc(e.title)}</b><small>${catTag(e)}${showDate?esc(label(e.date))+' · ':''}${e.end?esc(e.start)+'–'+esc(e.end)+' ':''}${e.owner!=='both'||showDate?'<span class="tag '+e.owner+'">'+NAMES[e.owner]+'</span> ':''}${esc(e.note||'')}</small></span>
   </button>`;
@@ -304,7 +367,7 @@ function renderToday(){
 }
 function renderCal(){
   $('c-filter').innerHTML=filterBtns(calF,'cf');
-  $('c-cat').innerHTML=['all',...Object.keys(CATS)].map(k=>`<button class="cb" data-cat="${k}" aria-pressed="${catF===k}">${k==='all'?'모든 카테고리':CATS[k]}</button>`).join('');
+  $('c-cat').innerHTML=`<button class="cb" data-cat="all" aria-pressed="${catF==='all'}">모든 카테고리</button>`+SET.cats.map(c=>`<button class="cb" data-cat="${esc(c.id)}" aria-pressed="${catF===c.id}"><i class="dot" style="background:${hex(c.color,'#888')}"></i> ${esc(c.name)}</button>`).join('');
   const y=calMonth.getFullYear(),m=calMonth.getMonth(),t=ymd(new Date());
   $('c-title').textContent=y+'년 '+(m+1)+'월';
   const start=new Date(y,m,1-new Date(y,m,1).getDay());
@@ -343,10 +406,12 @@ function renderTodo(){
 function render(){
   document.querySelectorAll('[data-me]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.me===me));
   renderToday();renderCal();renderTogether();renderTodo();
+  W?.render(P);
 }
+const P={S,save:(c,i)=>save(c,i),remove:(c,i)=>remove(c,i),esc,uid,ymd,parse,label,NAMES,get SET(){return SET},saveSettings,me:()=>me};
 
 /* ---- routing ---- */
-const VIEWS=['today','calendar','together','todo'];
+const VIEWS=['today','calendar','together','todo','wedding'];
 function route(){
   const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'today';
   document.querySelectorAll('section[data-view]').forEach(s=>s.classList.toggle('on',s.dataset.view===v));
@@ -356,7 +421,7 @@ addEventListener('hashchange',route);
 
 /* ---- event dialog ---- */
 let editing=null,owner='justin',cat='etc';
-const setCat=c=>{cat=c;document.querySelectorAll('#e-cat button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c))};
+const setCat=c=>{cat=c;$('e-cat').innerHTML=SET.cats.map(k=>`<button type="button" data-c="${esc(k.id)}" aria-pressed="${k.id===c}"><i class="dot" style="background:${hex(k.color,'#888')}"></i>${esc(k.name)}</button>`).join('')};
 const setOwner=o=>{owner=o;document.querySelectorAll('#e-owner button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.o===o))};
 function openEv(e,preset={}){
   editing=e||null;
@@ -364,11 +429,11 @@ function openEv(e,preset={}){
   $('e-name').value=e?.title||'';$('e-date').value=e?.date||preset.date||ymd(new Date());
   $('e-start').value=e?.start||'';$('e-end').value=e?.end||'';$('e-note').value=e?.note||'';
   setOwner(e?.owner||preset.owner||me);
-  setCat(e?.cat||(owner==='both'?'us':'etc'));
+  setCat(e?.cat||(owner==='both'&&catOf('us')?'us':'etc'));
   $('e-del').style.display=e?'':'none';
   $('dlg').showModal();$('e-name').focus();
 }
-$('e-owner').addEventListener('click',ev=>{const b=ev.target.closest('[data-o]');if(!b)return;setOwner(b.dataset.o);if(owner==='both'&&cat==='etc')setCat('us')});
+$('e-owner').addEventListener('click',ev=>{const b=ev.target.closest('[data-o]');if(!b)return;setOwner(b.dataset.o);if(owner==='both'&&cat==='etc'&&catOf('us'))setCat('us')});
 $('e-cat').addEventListener('click',ev=>{const b=ev.target.closest('[data-c]');if(b)setCat(b.dataset.c)});
 $('e-cancel').onclick=()=>$('dlg').close();
 $('e-del').onclick=()=>{if(editing)remove('events',editing.id);$('dlg').close()};
@@ -384,6 +449,7 @@ document.addEventListener('click',ev=>{
   const t=ev.target;
   const add=t.closest('[data-add]');if(add)return openEv(null,{owner:add.dataset.add||undefined,date:add.dataset.date});
   const e=t.closest('[data-ev]');if(e)return openEv(S.events.find(x=>x.id===e.dataset.ev));
+  if(t.closest('[data-wgo]')){location.hash='wedding';return}
   const day=t.closest('[data-day]');if(day){selDay=day.dataset.day;const d=parse(selDay);if(d.getMonth()!==calMonth.getMonth()){calMonth=new Date(d.getFullYear(),d.getMonth(),1)}return renderCal()}
   const mb=t.closest('[data-me]');if(mb){me=mb.dataset.me;ls.set('planner.me',me);return render()}
   if(t.closest('[data-cat]')){catF=t.closest('[data-cat]').dataset.cat;return renderCal()}
@@ -402,13 +468,34 @@ $('c-today').onclick=()=>{const d=new Date();calMonth=new Date(d.getFullYear(),d
 $('d-form').addEventListener('submit',ev=>{ev.preventDefault();const text=$('d-text').value.trim();if(!text)return;
   save('todos',{id:uid(),text,owner:$('d-owner').value,due:$('d-due').value,done:false,by:me});$('d-text').value='';$('d-due').value=''});
 
+/* ---- settings dialog ---- */
+let draft=null;
+function drawSet(){
+  $('set-people').innerHTML=['justin','heeju','both'].map(k=>`<div class="pcol"><b style="color:${hex(draft.colors[k],'#888')}">${NAMES[k]}</b><input type="color" data-pc="${k}" value="${hex(draft.colors[k],'#888888')}" aria-label="${NAMES[k]} 색"></div>`).join('');
+  $('set-cats').innerHTML=draft.cats.map((c,i)=>`<div class="srow"><input type="color" data-cc="${i}" value="${hex(c.color,'#888888')}" aria-label="카테고리 색"><input type="text" data-cn="${i}" value="${esc(c.name)}" aria-label="카테고리 이름" style="min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg)"><button type="button" class="x" data-cdel="${i}" aria-label="삭제">×</button></div>`).join('');
+}
+$('open-set').onclick=()=>{draft=structuredClone({colors:SET.colors,cats:SET.cats});drawSet();$('set-dlg').showModal()};
+$('set-cancel').onclick=()=>$('set-dlg').close();
+$('set-reset').onclick=()=>{draft=structuredClone({colors:DEF.colors,cats:DEF.cats});drawSet()};
+$('set-addcat').onclick=()=>{draft.cats.push({id:'c'+uid(),name:'새 카테고리',color:PALETTE[draft.cats.length%PALETTE.length]});drawSet();$('set-cats').querySelector('.srow:last-child input[type=text]').select()};
+$('set-dlg').addEventListener('input',ev=>{const t=ev.target;
+  if(t.dataset.pc){draft.colors[t.dataset.pc]=t.value;t.previousElementSibling.style.color=t.value}
+  if(t.dataset.cc)draft.cats[t.dataset.cc].color=t.value;
+  if(t.dataset.cn)draft.cats[t.dataset.cn].name=t.value});
+$('set-dlg').addEventListener('click',ev=>{const t=ev.target;
+  if(t.dataset.cdel){draft.cats.splice(+t.dataset.cdel,1);drawSet()}});
+$('set-form').addEventListener('submit',ev=>{ev.preventDefault();
+  draft.cats=draft.cats.map(c=>({...c,name:c.name.trim()||'이름 없음'}));
+  saveSettings({colors:draft.colors,cats:draft.cats});$('set-dlg').close()});
+
 /* ---- boot ---- */
+applyColors();
 route();render();
 setInterval(renderToday,60000);
 const timer=setTimeout(()=>{if(!db)fallback()},10000);
 const hasClaude=!!window.claude?.use;
 function fallback(){
-  ['events','todos'].forEach(c=>S[c]=ls.get('planner.'+c,[]));
+  COLS.forEach(c=>S[c]=ls.get('planner.'+c,[]));
   status('초안 버전: 아직 공유 저장소가 없어서 이 기기(브라우저)에만 저장돼요.');render();
 }
 (async()=>{
@@ -417,7 +504,7 @@ function fallback(){
   clearTimeout(timer);
   if(!db)return fallback();
   status('');
-  ['events','todos'].forEach(col=>db.collection(col).onSnapshot(s=>{
+  COLS.forEach(col=>db.collection(col).onSnapshot(s=>{
     S[col]=s.docs.map(d=>({...d.data(),id:d.id}));
     if(S.events.some(e=>e.sample))$('sample-note').textContent='지금 보이는 일정 몇 개는 예시예요. 수정하거나 지워도 됩니다.';
     render();
