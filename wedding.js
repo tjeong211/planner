@@ -32,6 +32,21 @@ window.Wedding = (() => {
   };
   let sub = 'items', P, root, bound = false;
 
+  // 시점 그룹별 기본 마감일 (결혼식 날짜 기준)
+  const OFF = { '12개월 전': [-12, 0], '9개월 전': [-9, 0], '6개월 전': [-6, 0], '3개월 전': [-3, 0], '1개월 전': [-1, 0], '1주 전': [0, -7], '당일 · 이후': [0, 0] };
+  function autoDue(period, wd) {
+    const o = OFF[period]; if (!wd || !o) return '';
+    const d = P.parse(wd), day = d.getDate(), x = new Date(d.getFullYear(), d.getMonth() + o[0], 1);
+    x.setDate(Math.min(day, new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate()) + o[1]);
+    return P.ymd(x);
+  }
+  // 예전 항목은 dueManual이 없음: 마감일이 있으면 직접 넣은 것으로 봄
+  const manual = x => x.dueManual ?? !!x.due;
+  function recalc(wd) {
+    P.S.wtasks.forEach(x => { if (manual(x)) return; const d = autoDue(x.period, wd);
+      if ((x.due || '') !== d || x.dueManual !== false) P.save('wtasks', { ...x, due: d, dueManual: false }); });
+  }
+
   const money = n => (Number(n) || 0).toLocaleString('ko-KR');
   const safeLink = u => /^https:\/\//i.test(u || '') ? u : '';
   const ownerSel = (name, v) => `<select name="${name}" aria-label="담당">${Object.entries(P.NAMES).map(([k, n]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
@@ -76,10 +91,11 @@ window.Wedding = (() => {
     const groups = PERIODS.map(p => [p, t.filter(x => (x.period || '기타') === p)]).concat([['기타', t.filter(x => !PERIODS.includes(x.period))]]).filter(([, l]) => l.length);
     return groups.map(([p, l]) => `<div class="card wgroup"><h3>${P.esc(p)} <small class="empty">${l.filter(x => x.done).length}/${l.length}</small></h3>
       ${l.map(x => `<div class="row${x.done ? ' done' : ''}"><input type="checkbox" data-wtoggle="${P.esc(x.id)}" ${x.done ? 'checked' : ''} aria-label="완료">
-        <span class="grow">${P.esc(x.text)}${x.due ? ` <small class="empty">· ${P.esc(P.label(x.due))}까지</small>` : ''}</span>
+        <span class="grow">${P.esc(x.text)}</span>
+        <span class="wdue${x.due && !x.done && x.due < P.ymd(new Date()) ? ' late' : ''}">${x.due && !manual(x) ? '<small>자동</small>' : ''}<input type="date" data-wdue="${P.esc(x.id)}" value="${P.esc(x.due || '')}" aria-label="${P.esc(x.text)} 마감일"></span>
         <span class="tag ${P.esc(x.owner)}">${P.NAMES[x.owner] || ''}</span>
         <button class="x" data-wdel="wtasks:${P.esc(x.id)}" aria-label="삭제">×</button></div>`).join('')}</div>`).join('')
-      + `<div class="card">${addTask()}<p class="empty">마감일을 넣으면 캘린더에도 Wedding 일정으로 보여요.</p></div>`;
+      + `<div class="card">${addTask()}<p class="empty">${P.SET.weddingDate ? '마감일은 결혼식 날짜 기준으로 자동으로 정해져요("자동"). 직접 고친 날짜는 결혼식 날짜를 바꿔도 그대로예요. 지우면 다시 자동으로 돌아가요.' : '결혼식 날짜를 정하면 시점별 마감일이 자동으로 채워져요.'} 마감일이 있는 항목은 캘린더와 오늘 탭에 💍로 보여요.</p></div>`;
   }
   const addTask = () => `<form class="add" data-wform="wtasks">
     <input type="text" name="text" placeholder="할 일 추가" aria-label="할 일" required>
@@ -90,12 +106,16 @@ window.Wedding = (() => {
     const l = P.S.wbudget, est = l.reduce((s, x) => s + (+x.est || 0), 0), act = l.reduce((s, x) => s + (+x.actual || 0), 0);
     return `<div class="wnums"><div><small>예상 합계</small><b>$${money(est)}</b></div><div><small>실제 합계</small><b>$${money(act)}</b></div>
       <div><small>차이</small><b class="${act > est ? 'over' : ''}">${act > est ? '+' : ''}$${money(act - est)}</b></div></div>
-      <div class="card"><table class="wtable stack"><thead><tr><th>항목</th><th>예상</th><th>실제</th><th></th></tr></thead><tbody>
-      ${l.map(x => `<tr><td>${P.esc(x.item)}</td><td>$${money(x.est)}</td><td>$${money(x.actual)}</td><td><button class="x" data-wdel="wbudget:${P.esc(x.id)}" aria-label="삭제">×</button></td></tr>`).join('') || '<tr><td colspan="4" class="empty">항목을 추가해 보세요 (예: 장소, 사진, 음식)</td></tr>'}
+      <div class="card"><table class="wtable stack"><thead><tr><th>항목</th><th>예상</th><th>실제</th><th>지급일 (선택)</th><th></th></tr></thead><tbody>
+      ${l.map(x => `<tr><td data-l="항목">${P.esc(x.item)}</td><td data-l="예상">$${money(x.est)}</td><td data-l="실제">$${money(x.actual)}</td>
+        <td data-l="지급일"><div class="pays">${[['dep', '계약금'], ['bal', '잔금']].map(([k, n]) => `<span class="pay"><small>${n}</small>
+          <input type="date" data-wpay="${P.esc(x.id)}:${k}Date" value="${P.esc(x[k + 'Date'] || '')}" aria-label="${P.esc(x.item)} ${n} 날짜">
+          <input type="number" min="0" placeholder="$" data-wpay="${P.esc(x.id)}:${k}Amt" value="${P.esc(x[k + 'Amt'] || '')}" aria-label="${P.esc(x.item)} ${n} 금액"></span>`).join('')}</div></td>
+        <td><button class="x" data-wdel="wbudget:${P.esc(x.id)}" aria-label="삭제">×</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty">항목을 추가해 보세요 (예: 장소, 사진, 음식)</td></tr>'}
       </tbody></table>
       <form class="add" data-wform="wbudget"><input type="text" name="item" placeholder="항목" aria-label="항목" required>
       <input type="number" name="est" placeholder="예상 금액" aria-label="예상 금액" min="0"><input type="number" name="actual" placeholder="실제 금액" aria-label="실제 금액" min="0"><button class="btn">추가</button></form>
-      <p class="empty">통화는 달러($)로 표시해요. 원화로 바꾸고 싶으면 말해 주세요.</p></div>`;
+      <p class="empty">계약금·잔금 날짜를 넣으면 캘린더와 오늘 탭에 💸로 보여요. 통화는 달러($)예요.</p></div>`;
   }
 
   function vendors() {
@@ -151,7 +171,7 @@ window.Wedding = (() => {
       const t = ev.target, b = k => t.closest('[' + k + ']');
       if (b('data-wsub')) { sub = b('data-wsub').dataset.wsub; return render(P); }
       if (b('data-wtemplate')) {
-        Object.entries(TEMPLATE).forEach(([period, items]) => items.forEach(text => P.save('wtasks', { id: P.uid(), text, period, owner: 'both', due: '', done: false })));
+        Object.entries(TEMPLATE).forEach(([period, items]) => items.forEach(text => P.save('wtasks', { id: P.uid(), text, period, owner: 'both', due: autoDue(period, P.SET.weddingDate), dueManual: false, done: false })));
         return;
       }
       if (b('data-wdel')) { const [col, id] = b('data-wdel').dataset.wdel.split(':'); return P.remove(col, id); }
@@ -159,8 +179,11 @@ window.Wedding = (() => {
     });
     root.addEventListener('change', ev => {
       const t = ev.target;
-      if (t.id === 'w-date') return P.saveSettings({ weddingDate: t.value });
-      if (t.dataset.wtoggle) { const x = P.S.wtasks.find(y => y.id === t.dataset.wtoggle); if (x) P.save('wtasks', { ...x, done: t.checked }); }
+      if (t.id === 'w-date') { P.saveSettings({ weddingDate: t.value }); return recalc(t.value); }
+      if (t.dataset.wdue) { const x = P.S.wtasks.find(y => y.id === t.dataset.wdue); if (!x) return;
+        return P.save('wtasks', t.value ? { ...x, due: t.value, dueManual: true } : { ...x, due: autoDue(x.period, P.SET.weddingDate), dueManual: false }); }
+      if (t.dataset.wpay) { const [id, k] = t.dataset.wpay.split(':'), x = P.S.wbudget.find(y => y.id === id); if (x) P.save('wbudget', { ...x, [k]: t.value.trim() }); return; }
+      if (t.dataset.wtoggle) { const x = P.S.wtasks.find(y => y.id === t.dataset.wtoggle); if (x) P.save('wtasks', { ...x, done: t.checked, doneAt: t.checked ? Date.now() : null }); }
       if (t.dataset.wist) { const x = P.S.witems.find(y => y.id === t.dataset.wist); if (x) P.save('witems', { ...x, status: t.value }); }
       if (t.dataset.wimemo) { const x = P.S.witems.find(y => y.id === t.dataset.wimemo); if (x) P.save('witems', { ...x, note: t.value.trim() }); }
       if (t.dataset.wstatus) { const x = P.S.wguests.find(y => y.id === t.dataset.wstatus); if (x) P.save('wguests', { ...x, status: t.value }); }
@@ -170,11 +193,12 @@ window.Wedding = (() => {
       ev.preventDefault();
       const item = { id: P.uid(), by: P.me(), at: Date.now() };
       new FormData(f).forEach((v, k) => item[k] = String(v).trim());
-      if (f.dataset.wform === 'wtasks') item.done = false;
+      if (f.dataset.wform === 'wtasks') { item.done = false; item.dueManual = !!item.due; if (!item.due) item.due = autoDue(item.period, P.SET.weddingDate); }
       if (f.dataset.wform === 'witems') { item.status = 'todo'; item.owner = 'both'; }
       P.save(f.dataset.wform, item);
     });
   }
 
-  return { cols, render };
+  const go = k => { if (SUBS.some(s => s[0] === k)) sub = k; };
+  return { cols, render, go };
 })();
