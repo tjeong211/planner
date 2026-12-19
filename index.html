@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>우리 플래너</title>
-<meta name="claude:search" content="두 사람이 함께 쓰는 공유 플래너. 각자 일정과 같이 하는 일정을 올리고, 오늘 대시보드, 월간 캘린더, 함께 일정, 할 일, 서로에게 남기는 메시지 탭으로 확인한다. 사람마다 색이 다른 깔끔한 일정 앱 같은 모습. 커플 캘린더, 공유 다이어리, 가족 일정표와 비슷하다.">
+<meta name="claude:search" content="두 사람이 함께 쓰는 공유 플래너. 각자 일정과 같이 하는 일정을 올리고, 오늘 대시보드, 월간 캘린더, 우리 일정, 할 일 탭으로 확인한다. 일정마다 Work, Family, Church 같은 카테고리를 고를 수 있고, 사람마다 색이 다른 깔끔한 일정 앱 같은 모습. 커플 캘린더, 공유 다이어리, 가족 일정표와 비슷하다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -105,12 +105,13 @@ section[data-view]{display:none}section[data-view].on{display:block}
 .free span{padding:8px 14px;border-radius:12px;background:var(--bt);font-weight:700;color:var(--b)}
 .dgroup h4{margin:14px 0 4px;font-size:15px;color:var(--mute)}
 
-/* messages */
-.msgs{display:flex;flex-direction:column;gap:10px;max-width:760px}
-.msg{max-width:80%;padding:10px 14px;border-radius:16px;background:var(--t);border:1px solid color-mix(in srgb,var(--c) 30%,transparent)}
-.msg.mine{align-self:flex-end}
-.msg small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
 
+/* categories: neutral so person colours stay clear */
+.cat{display:inline-block;font-size:12px;font-weight:700;padding:0 8px;border-radius:6px;border:1px solid var(--mute);color:var(--ink);white-space:nowrap}
+.cats{display:flex;gap:6px;flex-wrap:wrap}
+.cats button{flex:1 1 70px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:700}
+.cats button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.filters .cb{min-height:34px;font-size:14px;border-style:dashed}
 /* dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(520px,94vw);background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:#0008}
@@ -139,7 +140,7 @@ form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);bord
     </div>
   </div>
   <nav class="wrap" aria-label="탭">
-    <a href="#today">오늘</a><a href="#calendar">캘린더</a><a href="#together">함께</a><a href="#todo">할 일</a><a href="#messages">메시지</a>
+    <a href="#today">오늘</a><a href="#calendar">캘린더</a><a href="#together">우리</a><a href="#todo">할 일</a>
   </nav>
 </header>
 <div id="status"></div>
@@ -155,15 +156,15 @@ form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);bord
     <div class="now" id="t-lanes"></div>
     <div class="grid2">
       <div class="card"><h3>오늘 할 일 <a href="#todo">전체 보기</a></h3><div id="t-todo"></div></div>
-      <div class="card"><h3>이번 주 함께 <a href="#together">전체 보기</a></h3><div id="t-week"></div></div>
-      <div class="card"><h3>최근 메시지 <a href="#messages">전체 보기</a></h3><div id="t-msg"></div></div>
+      <div class="card"><h3>이번 주 우리 일정 <a href="#together">전체 보기</a></h3><div id="t-week"></div></div>
+      <div class="card"><h3>내일 일정 <a href="#calendar">캘린더</a></h3><div id="t-tmr"></div></div>
     </div>
   </section>
 
   <!-- 2. 캘린더 -->
   <section data-view="calendar">
     <div class="head"><h2>캘린더</h2>
-      <div class="filters" id="c-filter"></div>
+      <div><div class="filters" id="c-filter"></div><div class="filters" id="c-cat" style="margin-top:6px"></div></div>
       <button class="btn" data-add>+ 일정 추가</button>
     </div>
     <div class="month">
@@ -178,11 +179,11 @@ form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);bord
 
   <!-- 3. 함께 -->
   <section data-view="together">
-    <div class="head"><div><h2>함께</h2><p>둘이 같이 하는 일정과, 둘 다 저녁이 비는 날</p></div>
-      <button class="btn" data-add="both">+ 같이 할 일정</button>
+    <div class="head"><div><h2>우리 일정</h2><p>둘이 같이 하는 일정과, 둘 다 저녁이 비는 날</p></div>
+      <button class="btn" data-add="both">+ 우리 일정</button>
     </div>
     <div class="card" style="margin-bottom:14px"><h3>다음 7일 중 둘 다 저녁(6시 이후) 비는 날</h3><div class="free" id="g-free"></div></div>
-    <div class="card"><h3>다가오는 함께 일정</h3><div id="g-list"></div></div>
+    <div class="card"><h3>다가오는 우리 일정</h3><div id="g-list"></div></div>
   </section>
 
   <!-- 4. 할 일 -->
@@ -192,22 +193,13 @@ form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);bord
       <div id="d-list"></div>
       <form class="add" id="d-form">
         <input type="text" id="d-text" placeholder="할 일 입력" aria-label="할 일" required>
-        <select id="d-owner" aria-label="누구의 할 일"><option value="justin">Justin</option><option value="heeju">희주</option><option value="both">같이</option></select>
+        <select id="d-owner" aria-label="누구의 할 일"><option value="justin">Justin</option><option value="heeju">희주</option><option value="both">우리</option></select>
         <input type="date" id="d-due" aria-label="마감일">
         <button class="btn">추가</button>
       </form>
     </div>
   </section>
 
-  <!-- 5. 메시지 -->
-  <section data-view="messages">
-    <div class="head"><div><h2>메시지</h2><p>서로에게 알려줄 것, 부탁, 메모</p></div></div>
-    <div class="msgs" id="m-list"></div>
-    <form class="add" id="m-form" style="max-width:760px">
-      <input type="text" id="m-text" placeholder="희주에게 남길 말" aria-label="메시지" required>
-      <button class="btn">보내기</button>
-    </form>
-  </section>
   <p class="sample" id="sample-note"></p>
 </main>
 
@@ -224,7 +216,16 @@ form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);bord
       <div class="seg" id="e-owner">
         <button type="button" class="justin" data-o="justin">Justin</button>
         <button type="button" class="heeju" data-o="heeju">희주</button>
-        <button type="button" class="both" data-o="both">같이</button>
+        <button type="button" class="both" data-o="both">우리</button>
+      </div>
+    </div>
+    <div><label style="margin-bottom:4px">카테고리</label>
+      <div class="cats" id="e-cat">
+        <button type="button" data-c="work">Work</button>
+        <button type="button" data-c="family">Family</button>
+        <button type="button" data-c="church">Church</button>
+        <button type="button" data-c="us">Us</button>
+        <button type="button" data-c="etc">기타</button>
       </div>
     </div>
     <label>메모<textarea id="e-note" rows="2" placeholder="장소, 준비물 등"></textarea></label>
@@ -238,7 +239,8 @@ form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);bord
 
 <script>
 {
-const NAMES={justin:'Justin',heeju:'희주',both:'같이'};
+const CATS={work:'Work',family:'Family',church:'Church',us:'Us',etc:'기타'};
+const NAMES={justin:'Justin',heeju:'희주',both:'우리'};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -249,8 +251,8 @@ const label=s=>{const d=parse(s);return (d.getMonth()+1)+'월 '+d.getDate()+'일
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const ls={get(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 
-const S={events:[],todos:[],notes:[]};
-let db=null,me=ls.get('planner.me','justin'),calMonth=new Date(),selDay=ymd(new Date()),calF='all',todoF='all';
+const S={events:[],todos:[]};
+let db=null,me=ls.get('planner.me','justin'),calMonth=new Date(),selDay=ymd(new Date()),calF='all',catF='all',todoF='all';
 calMonth.setDate(1);
 
 /* ---- storage: shared db, or this-device fallback ---- */
@@ -266,7 +268,8 @@ function status(t){$('status').textContent=t}
 
 /* ---- helpers ---- */
 const byTime=(a,b)=>(a.date+(a.start||'00:00')).localeCompare(b.date+(b.start||'00:00'));
-const evOn=(day,who)=>S.events.filter(e=>e.date===day&&(!who||who==='all'||e.owner===who)).sort(byTime);
+const evOn=(day,who,cat)=>S.events.filter(e=>e.date===day&&(!who||who==='all'||e.owner===who)&&(!cat||cat==='all'||e.cat===cat)).sort(byTime);
+const catTag=e=>e.cat&&CATS[e.cat]?`<span class="cat">${CATS[e.cat]}</span> `:'';
 const nowHM=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
 function evRow(e,showDate){
   const t=ymd(new Date()),n=nowHM();
@@ -274,7 +277,7 @@ function evRow(e,showDate){
   const live=e.date===t&&e.start&&e.start<=n&&(!e.end||e.end>n);
   return `<button class="ev ${e.owner}${past?' past':''}${live?' live':''}" data-ev="${esc(e.id)}">
     <time>${esc(e.start||'하루')}</time>
-    <span><b>${esc(e.title)}</b><small>${showDate?esc(label(e.date))+' · ':''}${e.end?esc(e.start)+'–'+esc(e.end)+' ':''}${e.owner!=='both'||showDate?'<span class="tag '+e.owner+'">'+NAMES[e.owner]+'</span> ':''}${esc(e.note||'')}</small></span>
+    <span><b>${esc(e.title)}</b><small>${catTag(e)}${showDate?esc(label(e.date))+' · ':''}${e.end?esc(e.start)+'–'+esc(e.end)+' ':''}${e.owner!=='both'||showDate?'<span class="tag '+e.owner+'">'+NAMES[e.owner]+'</span> ':''}${esc(e.note||'')}</small></span>
   </button>`;
 }
 const filterBtns=(cur,attr)=>['all','justin','heeju','both'].map(k=>`<button data-${attr}="${k}" aria-pressed="${cur===k}">${k==='all'?'전체':NAMES[k]}</button>`).join('');
@@ -289,31 +292,32 @@ function renderToday(){
   $('t-next').innerHTML=next?`<small>다음 일정</small><div><b>${esc(next.start)} ${esc(next.title)}</b> <span class="tag ${next.owner}">${NAMES[next.owner]}</span></div>`:'<small>다음 일정</small><div>오늘 남은 일정이 없어요</div>';
   $('t-lanes').innerHTML=['justin','both','heeju'].map(o=>{
     const list=evOn(t,o);
-    return `<div class="lane ${o}"><h3>${o==='both'?'같이':NAMES[o]}</h3>${list.map(e=>evRow(e)).join('')||'<p class="empty">일정 없음</p>'}</div>`;
+    return `<div class="lane ${o}"><h3>${NAMES[o]}</h3>${list.map(e=>evRow(e)).join('')||'<p class="empty">일정 없음</p>'}</div>`;
   }).join('');
   const td=S.todos.filter(x=>!x.done&&(!x.due||x.due<=t)&&(x.owner===me||x.owner==='both'));
   $('t-todo').innerHTML=td.map(todoRow).join('')||'<p class="empty">오늘 할 일이 없어요</p>';
   const wk=ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()+7));
   const both=S.events.filter(e=>e.owner==='both'&&e.date>=t&&e.date<=wk).sort(byTime);
-  $('t-week').innerHTML=both.map(e=>evRow(e,true)).join('')||'<p class="empty">이번 주 함께 일정이 없어요</p>';
-  const ms=[...S.notes].sort((a,b)=>b.at-a.at).slice(0,3);
-  $('t-msg').innerHTML=ms.map(m=>`<div class="row"><span class="tag ${m.from}">${NAMES[m.from]}</span><span class="grow">${esc(m.text)}</span></div>`).join('')||'<p class="empty">아직 메시지가 없어요</p>';
+  $('t-week').innerHTML=both.map(e=>evRow(e,true)).join('')||'<p class="empty">이번 주 우리 일정이 없어요</p>';
+  const tm=evOn(ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)));
+  $('t-tmr').innerHTML=tm.map(e=>evRow(e)).join('')||'<p class="empty">내일 일정이 없어요</p>';
 }
 function renderCal(){
   $('c-filter').innerHTML=filterBtns(calF,'cf');
+  $('c-cat').innerHTML=['all',...Object.keys(CATS)].map(k=>`<button class="cb" data-cat="${k}" aria-pressed="${catF===k}">${k==='all'?'모든 카테고리':CATS[k]}</button>`).join('');
   const y=calMonth.getFullYear(),m=calMonth.getMonth(),t=ymd(new Date());
   $('c-title').textContent=y+'년 '+(m+1)+'월';
   const start=new Date(y,m,1-new Date(y,m,1).getDay());
   let h=DOW.map(x=>`<div class="dow">${x}</div>`).join('');
   for(let i=0;i<42;i++){
-    const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=ymd(d),list=evOn(k,calF);
+    const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=ymd(d),list=evOn(k,calF,catF);
     if(i===35&&d.getMonth()!==m)break;
     h+=`<button class="day${d.getMonth()!==m?' out':''}${k===t?' today':''}${k===selDay?' sel':''}" data-day="${k}" aria-label="${label(k)} 일정 ${list.length}개">
       <span class="n">${d.getDate()}</span>${list.slice(0,3).map(e=>`<span class="chip ${e.owner}">${esc(e.start||'')} ${esc(e.title)}</span>`).join('')}${list.length>3?`<span class="more">+${list.length-3}</span>`:''}</button>`;
   }
   $('c-grid').innerHTML=h;
   $('c-dtitle').innerHTML=`${esc(label(selDay))} <button class="ghost" data-add data-date="${selDay}">+ 이 날 추가</button>`;
-  $('c-dlist').innerHTML=evOn(selDay,calF).map(e=>evRow(e)).join('')||'<p class="empty">일정 없음</p>';
+  $('c-dlist').innerHTML=evOn(selDay,calF,catF).map(e=>evRow(e)).join('')||'<p class="empty">일정 없음</p>';
 }
 function renderTogether(){
   const d=new Date(),t=ymd(d);
@@ -323,7 +327,7 @@ function renderTogether(){
   $('g-free').innerHTML=free.map(k=>`<span>${esc(label(k))}</span>`).join('')||'<p class="empty">이번 주는 저녁이 다 찼어요</p>';
   const up=S.events.filter(e=>e.owner==='both'&&e.date>=t).sort(byTime);
   const groups={};up.forEach(e=>(groups[e.date]??=[]).push(e));
-  $('g-list').innerHTML=Object.entries(groups).map(([k,l])=>`<div class="dgroup"><h4>${esc(label(k))}</h4>${l.map(e=>evRow(e)).join('')}</div>`).join('')||'<p class="empty">아직 함께 일정이 없어요. 위 버튼으로 추가해 보세요.</p>';
+  $('g-list').innerHTML=Object.entries(groups).map(([k,l])=>`<div class="dgroup"><h4>${esc(label(k))}</h4>${l.map(e=>evRow(e)).join('')}</div>`).join('')||'<p class="empty">아직 우리 일정이 없어요. 위 버튼으로 추가해 보세요.</p>';
 }
 function todoRow(x){
   return `<div class="row${x.done?' done':''}"><input type="checkbox" data-todo="${esc(x.id)}" ${x.done?'checked':''} aria-label="완료">
@@ -336,21 +340,13 @@ function renderTodo(){
   $('d-list').innerHTML=l.map(todoRow).join('')||'<p class="empty">할 일이 없어요</p>';
   $('d-owner').value=$('d-owner').dataset.touched?$('d-owner').value:me;
 }
-function renderMsg(){
-  const other=me==='justin'?'heeju':'justin';
-  $('m-text').placeholder=NAMES[other]+'에게 남길 말';
-  $('m-list').innerHTML=[...S.notes].sort((a,b)=>a.at-b.at).map(m=>{
-    const dt=new Date(m.at);
-    return `<div class="msg ${m.from}${m.from===me?' mine':''}"><b>${NAMES[m.from]}</b> ${esc(m.text)}<small>${dt.getMonth()+1}/${dt.getDate()} ${pad(dt.getHours())}:${pad(dt.getMinutes())} ${m.from===me?`· <button class="x" style="min-height:24px;font-size:12px" data-delmsg="${esc(m.id)}">삭제</button>`:''}</small></div>`;
-  }).join('')||'<p class="empty">첫 메시지를 남겨 보세요</p>';
-}
 function render(){
   document.querySelectorAll('[data-me]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.me===me));
-  renderToday();renderCal();renderTogether();renderTodo();renderMsg();
+  renderToday();renderCal();renderTogether();renderTodo();
 }
 
 /* ---- routing ---- */
-const VIEWS=['today','calendar','together','todo','messages'];
+const VIEWS=['today','calendar','together','todo'];
 function route(){
   const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'today';
   document.querySelectorAll('section[data-view]').forEach(s=>s.classList.toggle('on',s.dataset.view===v));
@@ -359,7 +355,8 @@ function route(){
 addEventListener('hashchange',route);
 
 /* ---- event dialog ---- */
-let editing=null,owner='justin';
+let editing=null,owner='justin',cat='etc';
+const setCat=c=>{cat=c;document.querySelectorAll('#e-cat button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c))};
 const setOwner=o=>{owner=o;document.querySelectorAll('#e-owner button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.o===o))};
 function openEv(e,preset={}){
   editing=e||null;
@@ -367,15 +364,17 @@ function openEv(e,preset={}){
   $('e-name').value=e?.title||'';$('e-date').value=e?.date||preset.date||ymd(new Date());
   $('e-start').value=e?.start||'';$('e-end').value=e?.end||'';$('e-note').value=e?.note||'';
   setOwner(e?.owner||preset.owner||me);
+  setCat(e?.cat||(owner==='both'?'us':'etc'));
   $('e-del').style.display=e?'':'none';
   $('dlg').showModal();$('e-name').focus();
 }
-$('e-owner').addEventListener('click',ev=>{const b=ev.target.closest('[data-o]');if(b)setOwner(b.dataset.o)});
+$('e-owner').addEventListener('click',ev=>{const b=ev.target.closest('[data-o]');if(!b)return;setOwner(b.dataset.o);if(owner==='both'&&cat==='etc')setCat('us')});
+$('e-cat').addEventListener('click',ev=>{const b=ev.target.closest('[data-c]');if(b)setCat(b.dataset.c)});
 $('e-cancel').onclick=()=>$('dlg').close();
 $('e-del').onclick=()=>{if(editing)remove('events',editing.id);$('dlg').close()};
 $('e-form').addEventListener('submit',ev=>{
   ev.preventDefault();
-  const item={id:editing?.id||uid(),title:$('e-name').value.trim(),date:$('e-date').value,start:$('e-start').value,end:$('e-end').value,owner,note:$('e-note').value.trim(),by:editing?.by||me};
+  const item={id:editing?.id||uid(),title:$('e-name').value.trim(),date:$('e-date').value,start:$('e-start').value,end:$('e-end').value,owner,cat,note:$('e-note').value.trim(),by:editing?.by||me};
   if(!item.title||!item.date)return;
   save('events',item);$('dlg').close();selDay=item.date;
 });
@@ -387,10 +386,10 @@ document.addEventListener('click',ev=>{
   const e=t.closest('[data-ev]');if(e)return openEv(S.events.find(x=>x.id===e.dataset.ev));
   const day=t.closest('[data-day]');if(day){selDay=day.dataset.day;const d=parse(selDay);if(d.getMonth()!==calMonth.getMonth()){calMonth=new Date(d.getFullYear(),d.getMonth(),1)}return renderCal()}
   const mb=t.closest('[data-me]');if(mb){me=mb.dataset.me;ls.set('planner.me',me);return render()}
+  if(t.closest('[data-cat]')){catF=t.closest('[data-cat]').dataset.cat;return renderCal()}
   if(t.closest('[data-cf]')){calF=t.closest('[data-cf]').dataset.cf;return renderCal()}
   if(t.closest('[data-tf]')){todoF=t.closest('[data-tf]').dataset.tf;return renderTodo()}
   const dt=t.closest('[data-deltodo]');if(dt)return remove('todos',dt.dataset.deltodo);
-  const dm=t.closest('[data-delmsg]');if(dm)return remove('notes',dm.dataset.delmsg);
 });
 document.addEventListener('change',ev=>{
   const c=ev.target.closest('[data-todo]');if(!c)return;
@@ -402,8 +401,6 @@ $('c-next').onclick=()=>{calMonth=new Date(calMonth.getFullYear(),calMonth.getMo
 $('c-today').onclick=()=>{const d=new Date();calMonth=new Date(d.getFullYear(),d.getMonth(),1);selDay=ymd(d);renderCal()};
 $('d-form').addEventListener('submit',ev=>{ev.preventDefault();const text=$('d-text').value.trim();if(!text)return;
   save('todos',{id:uid(),text,owner:$('d-owner').value,due:$('d-due').value,done:false,by:me});$('d-text').value='';$('d-due').value=''});
-$('m-form').addEventListener('submit',ev=>{ev.preventDefault();const text=$('m-text').value.trim();if(!text)return;
-  save('notes',{id:uid(),text,from:me,at:Date.now()});$('m-text').value=''});
 
 /* ---- boot ---- */
 route();render();
@@ -411,7 +408,7 @@ setInterval(renderToday,60000);
 const timer=setTimeout(()=>{if(!db)fallback()},10000);
 const hasClaude=!!window.claude?.use;
 function fallback(){
-  ['events','todos','notes'].forEach(c=>S[c]=ls.get('planner.'+c,[]));
+  ['events','todos'].forEach(c=>S[c]=ls.get('planner.'+c,[]));
   status('초안 버전: 아직 공유 저장소가 없어서 이 기기(브라우저)에만 저장돼요.');render();
 }
 (async()=>{
@@ -420,7 +417,7 @@ function fallback(){
   clearTimeout(timer);
   if(!db)return fallback();
   status('');
-  ['events','todos','notes'].forEach(col=>db.collection(col).onSnapshot(s=>{
+  ['events','todos'].forEach(col=>db.collection(col).onSnapshot(s=>{
     S[col]=s.docs.map(d=>({...d.data(),id:d.id}));
     if(S.events.some(e=>e.sample))$('sample-note').textContent='지금 보이는 일정 몇 개는 예시예요. 수정하거나 지워도 됩니다.';
     render();
