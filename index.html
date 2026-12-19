@@ -4,18 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>우리 플래너</title>
-<meta name="claude:search" content="두 사람이 함께 쓰는 공유 플래너. 각자 일정과 같이 하는 일정을 올리고, 오늘 대시보드, 월간 캘린더, 우리 일정, 할 일, 결혼 준비 탭으로 확인한다. 결혼 탭에는 체크리스트, 예산, 업체 후보 비교, 하객 명단, 자료 모음이 있다. 카테고리와 사람별 색을 직접 고를 수 있는 깔끔한 일정 앱 같은 모습. 커플 캘린더, 공유 다이어리, 가족 일정표와 비슷하다.">
+<meta name="claude:search" content="두 사람이 함께 쓰는 공유 플래너. 각자 일정과 같이 하는 일정을 올리고, 오늘 대시보드, 월간 캘린더, 우리 일정, 할 일, 결혼 준비 탭으로 확인한다. 결혼 탭에는 체크리스트, 예산, 업체 후보 비교, 하객 명단, 자료 모음이 있다. 테마 색, 카테고리, 사람별 색을 직접 고를 수 있는 깔끔한 일정 앱 같은 모습. 커플 캘린더, 공유 다이어리, 가족 일정표와 비슷하다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=IBM+Plex+Sans+KR:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;
---bg:light-dark(#eef0e8,#161b17);--card:light-dark(#f8f9f4,#1f2620);--band:light-dark(#dfe7dc,#233026);--line:light-dark(#e1e5d8,#2e3a30);
---ink:light-dark(#26302a,#e8ede6);--mute:light-dark(#6f7a70,#9fab9f);--acc:light-dark(#4f6b57,#8fb59a);--acc2:#4f6b57;
---side:#2f3a32;--sidetx:#cdd8cf;
---j:#5b7fd6;--h:#d9718a;--b:#4f8a6a;
+:root{color-scheme:light;
+--bg:#f7f1e8;--card:#fffaf4;--band:#f1dccb;--ink:#33261f;--acc:#c0643f;--acc2:var(--acc);--acctx:#fff;
+--side:#3b2a22;--sidetx:#e6d6cb;
+--line:color-mix(in srgb,var(--ink) 12%,var(--card));--mute:color-mix(in srgb,var(--ink) 60%,var(--card));
+--j:#4f74c8;--h:#d0607a;--b:#5d8f6e;
 --jt:color-mix(in srgb,var(--j) 14%,var(--card));--ht:color-mix(in srgb,var(--h) 14%,var(--card));--bt:color-mix(in srgb,var(--b) 14%,var(--card));
 --f:"Gowun Dodum","IBM Plex Sans KR","Noto Sans KR",system-ui,sans-serif}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f);overflow-x:clip}
 h1,h2,h3,h4{font-family:var(--f);margin:0;line-height:1.15;font-weight:700}
@@ -67,7 +66,7 @@ section[data-view]{display:none}section[data-view].on{display:block}
 .head{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:18px}
 .head h2{font-size:clamp(28px,4.4vw,40px);margin-right:auto}
 .head p{margin-top:6px;color:var(--mute)}
-.btn{min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--acc2);color:#fff;font-weight:700}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--acc2);color:var(--acctx);font-weight:700}
 .ghost{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
 .card{background:var(--card);border-radius:22px;padding:18px;box-shadow:0 10px 28px -26px #0008}
 .card h3{font-size:17px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--acc)}
@@ -94,7 +93,7 @@ section[data-view]{display:none}section[data-view].on{display:block}
 .wk{display:flex;gap:5px;margin-top:14px;flex-wrap:wrap}
 .wk button{width:44px;text-align:center;border-radius:13px;padding:5px 0;font-size:11px;color:var(--acc);background:color-mix(in srgb,var(--card) 70%,transparent);border:0}
 .wk b{display:block;font-size:16px;color:var(--ink)}
-.wk .on{background:var(--acc2);color:#d7e3d9}.wk .on b{color:#fff}
+.wk .on{background:var(--acc2);color:var(--acctx)}.wk .on b{color:var(--acctx)}
 .wk .has::after{content:"";display:block;width:5px;height:5px;border-radius:50%;background:currentColor;margin:2px auto 0;opacity:.6}
 .next{background:var(--card);border-radius:22px;padding:16px 20px;min-width:min(260px,100%);box-shadow:0 14px 30px -20px #0007}
 .next small{color:var(--acc);font-size:13px}.next b{display:block;font-size:22px;margin:2px 0}
@@ -110,7 +109,7 @@ section[data-view]{display:none}section[data-view].on{display:block}
 .lane .tag{display:none}
 @media(max-width:600px){.next{flex:1 1 100%}}
 .row2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px}
-.dd{background:var(--acc2);color:#f2f5ef;border-radius:22px;padding:18px 20px;display:flex;justify-content:space-between;align-items:end;gap:10px;text-decoration:none;min-height:130px}
+.dd{background:var(--acc2);color:var(--acctx);border-radius:22px;padding:18px 20px;display:flex;justify-content:space-between;align-items:end;gap:10px;text-decoration:none;min-height:130px}
 .dd b{font-size:clamp(34px,5vw,46px);line-height:1}
 .dd small{opacity:.85}
 @media(max-width:860px){.now,.row2{grid-template-columns:minmax(0,1fr)}.lane{min-height:0}}
@@ -130,7 +129,7 @@ section[data-view]{display:none}section[data-view].on{display:block}
 /* ---- calendar ---- */
 .filters{display:flex;gap:6px;flex-wrap:wrap}
 .filters button{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--card)}
-.filters button[aria-pressed=true]{background:var(--acc2);color:#fff;border-color:var(--acc2)}
+.filters button[aria-pressed=true]{background:var(--acc2);color:var(--acctx);border-color:var(--acc2)}
 .filters .cb{min-height:34px;font-size:14px}
 .month{display:flex;align-items:center;gap:8px;margin-bottom:12px}
 .month h3{font-size:22px;min-width:8em;text-align:center}
@@ -140,7 +139,7 @@ section[data-view]{display:none}section[data-view].on{display:block}
 .day:nth-child(7n){border-right:0}
 .day.out{color:var(--mute);background:color-mix(in srgb,var(--bg) 60%,transparent)}
 .day .n{font-weight:700;font-size:14px}
-.day.today .n{background:var(--acc2);color:#fff;border-radius:12px;padding:0 7px;align-self:flex-start}
+.day.today .n{background:var(--acc2);color:var(--acctx);border-radius:12px;padding:0 7px;align-self:flex-start}
 .day.sel{box-shadow:inset 0 0 0 3px var(--acc)}
 .chip{font-size:12px;line-height:1.6;padding:0 6px;border-radius:6px;background:var(--c);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .more{font-size:12px;color:var(--mute)}
@@ -157,13 +156,19 @@ section[data-view]{display:none}section[data-view].on{display:block}
 .dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
 .cats{display:flex;gap:6px;flex-wrap:wrap}
 .cats button{flex:1 1 70px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-.cats button[aria-pressed=true]{background:var(--acc2);color:#fff;border-color:var(--acc2)}
+.cats button[aria-pressed=true]{background:var(--acc2);color:var(--acctx);border-color:var(--acc2)}
 
 /* ---- settings ---- */
 .srow{display:flex;gap:8px;align-items:center}
 .srow input[type=text]{flex:1}
 input[type=color]{width:52px;height:44px;padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--bg);flex:none}
 .pcol{display:grid;gap:6px}.pcol b{font-size:15px}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.four .pcol b{font-size:13px;font-weight:400;color:var(--mute)}
+.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.presets button{border:2px solid var(--line);border-radius:12px;padding:6px;background:var(--card);font-size:12px;display:grid;gap:4px;text-align:left}
+.presets button[aria-pressed=true]{border-color:var(--ink)}
+.presets span{display:flex;height:22px;border-radius:6px;overflow:hidden}.presets span i{flex:1}
+@media(max-width:500px){.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #set-form{max-height:86vh;overflow:auto}
 
 /* ---- dialog ---- */
@@ -181,7 +186,7 @@ form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);bord
 .del{margin-right:auto;color:var(--h);border-color:var(--h)}
 
 /* ---- login ---- */
-#login{position:fixed;inset:0;background:var(--side);color:#e9efe9;display:grid;place-items:center;z-index:50;padding:16px}
+#login{position:fixed;inset:0;background:var(--side);color:var(--sidetx);display:grid;place-items:center;z-index:50;padding:16px}
 #login[hidden]{display:none}
 #login div{max-width:420px;text-align:center;display:grid;gap:14px}
 #login h2{font-size:clamp(32px,6vw,44px);color:#fff}
@@ -232,7 +237,7 @@ form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);bord
         <button id="me-justin" data-me="justin" aria-pressed="false" aria-label="나는 Justin">J</button>
         <button id="me-heeju" data-me="heeju" aria-pressed="false" aria-label="나는 희주">희</button>
       </div>
-      <button class="gear" id="open-set" aria-label="색깔과 카테고리 설정">⚙</button>
+      <button class="gear" id="open-set" aria-label="테마와 카테고리 설정">⚙</button>
       <button class="gear acct" id="acct" hidden>로그아웃</button>
     </div>
   </div>
@@ -340,7 +345,9 @@ form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);bord
 
 <dialog id="set-dlg">
   <form class="ed" id="set-form" method="dialog">
-    <h3>색깔과 카테고리</h3>
+    <h3>테마와 카테고리</h3>
+    <div><label style="margin-bottom:6px">테마 (누르면 바로 미리 보여요)</label><div class="presets" id="set-presets"></div></div>
+    <div><label style="margin-bottom:6px">테마 색 직접 고르기</label><div class="four" id="set-theme"></div></div>
     <div><label style="margin-bottom:6px">사람별 색</label><div class="two" id="set-people"></div></div>
     <div><label style="margin-bottom:6px">카테고리 (이름과 색)</label><div id="set-cats" style="display:grid;gap:8px"></div>
       <button type="button" class="ghost" id="set-addcat" style="margin-top:8px">+ 카테고리 추가</button></div>
@@ -370,13 +377,33 @@ const ls={get(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch{retur
 const W=window.Wedding;
 const COLS=['events','todos',...(W?W.cols:[])];
 const S={};COLS.forEach(c=>S[c]=[]);
-const DEF={colors:{justin:'#5b7fd6',heeju:'#d9718a',both:'#4f8a6a'},
+const PRESETS=[
+ {id:'terracotta',n:'크림 & 테라코타',side:'#3b2a22',stx:'#e6d6cb',bg:'#f7f1e8',band:'#f1dccb',card:'#fffaf4',ink:'#33261f',acc:'#c0643f',acctx:'#ffffff',j:'#4f74c8',h:'#d0607a',b:'#5d8f6e'},
+ {id:'lavender',n:'라벤더 미스트',side:'#2e2a45',stx:'#d6d1ee',bg:'#f3f1f8',band:'#e3def3',card:'#fcfbff',ink:'#28243d',acc:'#6a5acd',acctx:'#ffffff',j:'#4a86d8',h:'#e06c8f',b:'#3e9b8a'},
+ {id:'ocean',n:'오션 블루',side:'#1f3346',stx:'#c9d9e8',bg:'#eef3f7',band:'#d8e6f0',card:'#fbfdff',ink:'#1d2b38',acc:'#2f6f9f',acctx:'#ffffff',j:'#3f6fd8',h:'#e0607e',b:'#2e9a86'},
+ {id:'butter',n:'버터 & 차콜',side:'#2b2a28',stx:'#e3dfd2',bg:'#fbf7ea',band:'#f6e7b0',card:'#fffdf6',ink:'#2b2a28',acc:'#2b2a28',acctx:'#ffe27a',j:'#4a6fd8',h:'#d45d7d',b:'#3f8f6c'},
+ {id:'rose',n:'로즈 & 모카',side:'#4a3433',stx:'#ecd8d6',bg:'#f8f0ef',band:'#f1d9d6',card:'#fffafa',ink:'#3d2b2a',acc:'#a2565c',acctx:'#ffffff',j:'#5577c9',h:'#e0708f',b:'#5f8f72'},
+ {id:'mint',n:'민트 & 네이비',side:'#17304a',stx:'#c8dcec',bg:'#eef7f4',band:'#d3eee5',card:'#fbfffd',ink:'#17304a',acc:'#1f7a68',acctx:'#ffffff',j:'#3f69d6',h:'#e2637f',b:'#e08a3c'},
+ {id:'mono',n:'모노 + 포인트',side:'#1c1c1c',stx:'#cfcfcf',bg:'#f4f4f2',band:'#e6e6e2',card:'#ffffff',ink:'#1c1c1c',acc:'#1c1c1c',acctx:'#ffffff',j:'#2f6fed',h:'#f0506e',b:'#13a37f'},
+ {id:'peach',n:'복숭아 & 올리브',side:'#3f4a2c',stx:'#dde3cf',bg:'#fff6f0',band:'#ffe1d0',card:'#fffcfa',ink:'#33301f',acc:'#6b7a3c',acctx:'#ffffff',j:'#4c74d0',h:'#e0607f',b:'#d9823b'},
+ {id:'sky',n:'하늘 & 코랄',side:'#24476b',stx:'#cfe0f0',bg:'#f2f8fc',band:'#dcefff',card:'#ffffff',ink:'#1f3550',acc:'#e85f40',acctx:'#ffffff',j:'#3a78e0',h:'#ff6f91',b:'#2bb18f'},
+ {id:'night',n:'밤하늘 다크',side:'#0d101a',stx:'#aab3cc',bg:'#141826',band:'#1f2538',card:'#1b2131',ink:'#e8ebf5',acc:'#9fb4ff',acctx:'#141826',j:'#6f8fff',h:'#ff7fa3',b:'#4fc79b',dark:true},
+ {id:'sage',n:'세이지',side:'#2f3a32',stx:'#cdd8cf',bg:'#eef0e8',band:'#dfe7dc',card:'#f8f9f4',ink:'#26302a',acc:'#4f6b57',acctx:'#ffffff',j:'#5b7fd6',h:'#d9718a',b:'#4f8a6a'}
+];
+const THEME_KEYS=[['side','메뉴'],['stx','메뉴 글자'],['bg','배경'],['band','위쪽 띠'],['card','카드'],['ink','글자'],['acc','포인트'],['acctx','포인트 위 글자']];
+const themeOf=p=>({id:p.id,side:p.side,stx:p.stx,bg:p.bg,band:p.band,card:p.card,ink:p.ink,acc:p.acc,acctx:p.acctx,dark:!!p.dark});
+const DEF={colors:{justin:'#4f74c8',heeju:'#d0607a',both:'#5d8f6e'},theme:themeOf(PRESETS[0]),
   cats:[{id:'work',name:'Work',color:'#4a6cf7'},{id:'family',name:'Family',color:'#f08c2e'},{id:'church',name:'Church',color:'#8a5cd6'},{id:'us',name:'Us',color:'#0e9a7f'},{id:'wedding',name:'Wedding',color:'#d94f8a'},{id:'etc',name:'기타',color:'#8a8f9e'}],
   weddingDate:''};
 const HEX=/^#[0-9a-f]{6}$/i,hex=(c,f)=>HEX.test(c||'')?c:f;
-let SET={...structuredClone(DEF),...ls.get('planner.settings',{})};
+// 예전 설정(테마 없음)은 새 기본 테마와 사람 색으로 시작
+const merge=d=>{d=d||{};const o={...structuredClone(DEF),...d};if(!d.theme){o.theme=structuredClone(DEF.theme);o.colors=structuredClone(DEF.colors)}return o};
+let SET=merge(ls.get('planner.settings',null));
 const PALETTE=['#2f5bea','#4a6cf7','#0ea5e9','#0e9a7f','#4caf50','#e0a100','#f08c2e','#e5476d','#d94f8a','#8a5cd6','#6b4f3a','#8a8f9e'];
-function applyColors(){const r=document.documentElement.style;r.setProperty('--j',hex(SET.colors.justin,DEF.colors.justin));r.setProperty('--h',hex(SET.colors.heeju,DEF.colors.heeju));r.setProperty('--b',hex(SET.colors.both,DEF.colors.both))}
+function applyColors(colors=SET.colors,theme=SET.theme){const r=document.documentElement.style;
+  r.setProperty('--j',hex(colors.justin,DEF.colors.justin));r.setProperty('--h',hex(colors.heeju,DEF.colors.heeju));r.setProperty('--b',hex(colors.both,DEF.colors.both));
+  THEME_KEYS.forEach(([k])=>r.setProperty('--'+(k==='stx'?'sidetx':k),hex(theme?.[k],DEF.theme[k])));
+  r.colorScheme=theme?.dark?'dark':'light'}
 function saveSettings(patch){SET={...SET,...patch};ls.set('planner.settings',SET);applyColors();render();
   if(db)db.doc('settings/main').set(SET).catch(()=>status('설정을 저장하지 못했어요.'))}
 const catOf=id=>SET.cats.find(c=>c.id===id);
@@ -548,22 +575,27 @@ $('d-form').addEventListener('submit',ev=>{ev.preventDefault();const text=$('d-t
 /* ---- settings dialog ---- */
 let draft=null;
 function drawSet(){
+  $('set-presets').innerHTML=PRESETS.map(p=>`<button type="button" data-preset="${p.id}" aria-pressed="${draft.theme.id===p.id}"><span>${[p.side,p.bg,p.band,p.acc,p.j,p.b,p.h].map(c=>`<i style="background:${c}"></i>`).join('')}</span>${esc(p.n)}</button>`).join('');
+  $('set-theme').innerHTML=THEME_KEYS.map(([k,n])=>`<div class="pcol"><b>${n}</b><input type="color" data-tk="${k}" value="${hex(draft.theme[k],'#888888')}" aria-label="${n} 색"></div>`).join('');
   $('set-people').innerHTML=['justin','heeju','both'].map(k=>`<div class="pcol"><b style="color:${hex(draft.colors[k],'#888')}">${NAMES[k]}</b><input type="color" data-pc="${k}" value="${hex(draft.colors[k],'#888888')}" aria-label="${NAMES[k]} 색"></div>`).join('');
   $('set-cats').innerHTML=draft.cats.map((c,i)=>`<div class="srow"><input type="color" data-cc="${i}" value="${hex(c.color,'#888888')}" aria-label="카테고리 색"><input type="text" data-cn="${i}" value="${esc(c.name)}" aria-label="카테고리 이름" style="min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg)"><button type="button" class="x" data-cdel="${i}" aria-label="삭제">×</button></div>`).join('');
 }
-$('open-set').onclick=()=>{draft=structuredClone({colors:SET.colors,cats:SET.cats});drawSet();$('set-dlg').showModal()};
+$('open-set').onclick=()=>{draft=structuredClone({colors:SET.colors,cats:SET.cats,theme:SET.theme});drawSet();$('set-dlg').showModal()};
 $('set-cancel').onclick=()=>$('set-dlg').close();
-$('set-reset').onclick=()=>{draft=structuredClone({colors:DEF.colors,cats:DEF.cats});drawSet()};
+$('set-dlg').addEventListener('close',()=>applyColors());
+$('set-reset').onclick=()=>{draft=structuredClone({colors:DEF.colors,cats:DEF.cats,theme:DEF.theme});drawSet();applyColors(draft.colors,draft.theme)};
 $('set-addcat').onclick=()=>{draft.cats.push({id:'c'+uid(),name:'새 카테고리',color:PALETTE[draft.cats.length%PALETTE.length]});drawSet();$('set-cats').querySelector('.srow:last-child input[type=text]').select()};
 $('set-dlg').addEventListener('input',ev=>{const t=ev.target;
-  if(t.dataset.pc){draft.colors[t.dataset.pc]=t.value;t.previousElementSibling.style.color=t.value}
+  if(t.dataset.pc){draft.colors[t.dataset.pc]=t.value;t.previousElementSibling.style.color=t.value;applyColors(draft.colors,draft.theme)}
+  if(t.dataset.tk){draft.theme[t.dataset.tk]=t.value;draft.theme.id='custom';document.querySelectorAll('[data-preset]').forEach(b=>b.setAttribute('aria-pressed','false'));applyColors(draft.colors,draft.theme)}
   if(t.dataset.cc)draft.cats[t.dataset.cc].color=t.value;
   if(t.dataset.cn)draft.cats[t.dataset.cn].name=t.value});
 $('set-dlg').addEventListener('click',ev=>{const t=ev.target;
-  if(t.dataset.cdel){draft.cats.splice(+t.dataset.cdel,1);drawSet()}});
+  if(t.dataset.cdel){draft.cats.splice(+t.dataset.cdel,1);drawSet()}
+  const pb=t.closest('[data-preset]');if(pb){const p=PRESETS.find(x=>x.id===pb.dataset.preset);draft.theme=themeOf(p);draft.colors={justin:p.j,heeju:p.h,both:p.b};drawSet();applyColors(draft.colors,draft.theme)}});
 $('set-form').addEventListener('submit',ev=>{ev.preventDefault();
   draft.cats=draft.cats.map(c=>({...c,name:c.name.trim()||'이름 없음'}));
-  saveSettings({colors:draft.colors,cats:draft.cats});$('set-dlg').close()});
+  saveSettings({colors:draft.colors,cats:draft.cats,theme:draft.theme});$('set-dlg').close()});
 
 /* ---- boot ---- */
 applyColors();
@@ -585,7 +617,7 @@ window.plannerConnect=a=>{
   COLS.forEach(col=>db.collection(col).onSnapshot(s=>{
     S[col]=s.docs.map(d=>({...d.data(),id:d.id}));render();
   },e=>{if(e?.code!=='permission-denied')status('데이터를 불러오지 못했어요. 새로고침해 주세요.')}));
-  db.doc('settings/main').onSnapshot(s=>{if(s.exists){SET={...structuredClone(DEF),...s.data()};ls.set('planner.settings',SET);applyColors();render()}},()=>{});
+  db.doc('settings/main').onSnapshot(s=>{if(s.exists){SET=merge(s.data());ls.set('planner.settings',SET);applyColors();render()}},()=>{});
 };
 }
 </script>
