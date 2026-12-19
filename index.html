@@ -388,6 +388,16 @@ form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);bord
 .dboard{margin-bottom:16px}
 .dhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:10px}.dhead h3{font-size:20px}.dhead small{font-family:Pretendard,sans-serif;font-size:14px;color:var(--mute);margin-left:6px}
 .dbar{flex:1;min-width:120px;margin:0;background:var(--line)}
+.chip.lane-gap{visibility:hidden}
+.dleft{font-size:12px;color:var(--mute);font-weight:400}
+.dauto{font-size:13px;color:var(--mute);margin:4px 0 0}.dauto .linkb{display:inline;padding:0 4px;color:var(--acc)}
+.wivw{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:4px 0 6px}
+.wivw .mode{display:inline-flex;gap:4px;padding:3px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.wihint{font-size:13px;margin:0 0 12px}
+.wdl{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.wper{min-height:34px;border:1px solid var(--line);border-radius:10px;padding:0 6px;background:var(--bg);font-size:13px;color:var(--ink);max-width:130px}
+.latet{color:var(--h);font-size:12px;font-weight:700}
+.ist{font-size:12px;color:var(--mute)}.ist.st-done{color:var(--b);font-weight:700}
 .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
 .dcard{--s:#9a9a9a;text-align:left;background:var(--card);border:1.5px solid color-mix(in srgb,var(--s) 55%,transparent);border-top:5px solid var(--s);border-radius:16px;padding:12px;display:grid;gap:6px;align-content:start;min-height:112px;cursor:pointer;color:var(--ink);font:inherit}
 .dcard:hover{box-shadow:0 4px 14px #0001}
@@ -758,8 +768,8 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
   </form>
 </dialog>
 
-<script src="wedding.js?v=202612190755"></script>
-<script src="social.js?v=202612190755"></script>
+<script src="wedding.js?v=202612190805"></script>
+<script src="social.js?v=202612190805"></script>
 <script>
 {
 const NAMES={justin:'Justin',heeju:'Heeju',both:'우리'};
@@ -884,7 +894,8 @@ const byTime=(a,b)=>(a.date+(a.span?'0':'1')+stKey(a)).localeCompare(b.date+(b.s
 // 결혼 탭 데이터를 캘린더 일정처럼 보여줌 (원본은 결혼 탭 한 곳에만 저장)
 const usd=n=>'$'+(Number(n)||0).toLocaleString('en-US');
 const wEvents=()=>{const o=[];
-  (S.wtasks||[]).forEach(x=>{if(x.due&&!x.done)o.push({id:x.id,title:'💍 '+x.text,date:x.due,owner:x.owner||'both',cat:'wedding',wtask:true,wkind:'task',wgo:'check'})});
+  (S.witems||[]).forEach(x=>{if(x.due&&x.status!=='done')o.push({id:x.id,title:'💍 '+x.text,date:x.due,owner:x.owner||'both',cat:'wedding',wtask:true,wkind:'task',wgo:'items'})});
+  (S.wtasks||[]).forEach(x=>{if(!x.migrated&&x.due&&!x.done)o.push({id:x.id,title:'💍 '+x.text,date:x.due,owner:x.owner||'both',cat:'wedding',wtask:true,wkind:'task',wgo:'items'})});
   (W?.meets()||[]).forEach(x=>o.push({id:x.id+':meet',title:'🗓️ 상담: '+x.name,date:x.meetDate,owner:'both',cat:'wedding',wtask:true,wkind:'meet',wgo:'vendors'}));
   (W?.decDues()||[]).forEach(d=>o.push({id:d.id+':due',title:'🔖 '+d.name+' 결정 기한',date:d.due,owner:d.owner||'both',cat:'wedding',wtask:true,wkind:'dec',wgo:'dec:'+d.id}));
   if(SET.weddingDate)o.push({id:'wday',title:'💒 결혼식',date:SET.weddingDate,owner:'both',cat:'wedding',wtask:true,wkind:'day',wgo:'timeline'});
@@ -910,7 +921,7 @@ function evRow(e,showDate){
   const past=e.date<t||(e.date===t&&last&&e.end&&e.end<n);
   const live=!e.pos&&e.date===t&&e.start&&e.start<=n&&(!e.end||e.end>n);
   const tl=tLabel(e),m=tl.match(/^(~?[\d:]+) (AM|PM)$/);
-  return `<button class="ev ${esc(e.owner)}${past?' past':''}${live?' live':''}" ${e.wtask?'data-wgo="'+esc(e.wgo||'check'):'data-ev="'+esc(e.id)}">
+  return `<button class="ev ${esc(e.owner)}${past?' past':''}${live?' live':''}" ${e.wtask?'data-wgo="'+esc(e.wgo||'items'):'data-ev="'+esc(e.id)}">
     <time>${m?esc(m[1])+'<i class="ap2">'+m[2]+'</i>':esc(tl)}</time>
     <span><b>${esc(e.title)}${!e.wtask&&SO?' '+SO.badge('events/'+e.id):''}</b><small>${NAMES[e.owner]?'<span class="tag '+esc(e.owner)+'">'+NAMES[e.owner]+'</span> ':''}${catTag(e)}${e.span?esc(md(e._s)+' – '+md(e._e))+' · '+e.dayN+'/'+e.span+'일째 ':(showDate?esc(label(e.date))+' · ':'')+(e.end?esc(fmtR(e.start,e.end))+' ':'')}${e.rep?'<span class="reptag">↻ '+REP[e.rep]+'</span> ':''}${e.note?'· '+esc(e.note):''}</small></span>
   </button>`;
@@ -962,7 +973,8 @@ function renderToday(){
   const doneToday=x=>x.done&&x.doneAt&&ymd(new Date(x.doneAt))===t;
   const td=S.todos.filter(x=>(x.owner===me||x.owner==='both')&&((!x.done&&(!x.due||x.due<=t))||doneToday(x))).sort((a,b)=>a.done-b.done||!!b.pri-!!a.pri);
   // 결혼 체크리스트: 오늘 마감 + 지난 마감 (체크하면 결혼 탭 원본이 바뀜)
-  const wt=(S.wtasks||[]).filter(x=>(x.owner===me||x.owner==='both'||!x.owner)&&((!x.done&&x.due&&x.due<=t)||doneToday(x))).sort((a,b)=>a.done-b.done||(a.due||'').localeCompare(b.due||''));
+  // 결혼 준비 항목: 마감일이 오늘까지인 것 + 오늘 결정한 것
+  const wt=(S.witems||[]).map(x=>({...x,done:x.status==='done'})).filter(x=>(x.owner===me||x.owner==='both'||!x.owner)&&((!x.done&&x.due&&x.due<=t)||doneToday(x))).sort((a,b)=>a.done-b.done||(a.due||'').localeCompare(b.due||''));
   const all=td.length+wt.length,dn=td.filter(x=>x.done).length+wt.filter(x=>x.done).length;
   $('t-prog').textContent=all?`${dn}/${all} 완료`:'';
   $('t-todo').innerHTML=td.map(todoRow).join('')+wt.map(wtodoRow).join('')||'<p class="empty">오늘 할 일이 없어요</p>';
@@ -991,17 +1003,28 @@ function renderCal(){
   if(calMode==='week'){renderWeek(t);drawDay();return}
   $('c-title').textContent=y+'년 '+(m+1)+'월';
   const start=new Date(y,m,1-new Date(y,m,1).getDay());
+  // 주마다 여러 날 일정에 줄 번호를 정해 둠: 일정이 있는 날마다 같은 줄에 그려서 막대가 이어져 보이게
+  const lane={};
+  for(let w=0;w<6;w++){const days=[...Array(7)].map((_,i)=>ymd(new Date(start.getFullYear(),start.getMonth(),start.getDate()+w*7+i)));
+    const span={};days.forEach((k,i)=>evOn(k,calF,catF).filter(e=>e.pos).forEach(e=>{const s=span[e.id]??={id:e.id,a:i,b:i};s.b=i}));
+    const ends=[];Object.values(span).sort((p,q)=>p.a-q.a||(q.b-q.a)-(p.b-p.a)).forEach(s=>{let l=ends.findIndex(x=>x<s.a);if(l<0)l=ends.length;ends[l]=s.b;lane[w+':'+s.id]=l})}
   let h=DOW.map((x,i)=>`<div class="dow${i===0?' sun':i===6?' sat':''}">${x}</div>`).join('');
   for(let i=0;i<42;i++){
-    const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=ymd(d),list=evOn(k,calF,catF);
+    const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=ymd(d),list=evOn(k,calF,catF),wk=Math.floor(i/7);
+    // 줄 순서: 여러 날 일정(정해진 줄, 빈 줄은 자리만) → 학교 일정·공휴일 → 하루 일정
+    const rows=[];list.filter(e=>e.pos).forEach(e=>{rows[lane[wk+':'+e.id]??rows.length]=e});
+    for(let r=0;r<rows.length;r++)rows[r]??=null;
+    const singles=list.filter(e=>!e.pos),shown=rows.length>=3?rows.slice(0,3):[...rows,...singles.slice(0,3-rows.length)],nShown=shown.filter(Boolean).length;
     if(i===35&&d.getMonth()!==m)break;
     h+=`<button class="day${d.getDay()===0?' sun':d.getDay()===6?' sat':''}${d.getMonth()!==m?' out':''}${k===t?' today':''}${k===selDay?' sel':''}" data-day="${k}" aria-label="${label(k)} 일정 ${list.length}개">
-      <span class="n">${d.getDate()}</span>${specials(k).slice(0,1).map(spTag).join('')}${list.slice(0,3).map(e=>{const lead=!e.pos||e.pos==='start'||d.getDay()===0;/* 여러 날 일정은 첫날과 그 주 첫 칸에만 제목 */
-        return `<span class="chip ${e.owner}${e.pos?' '+e.pos:''}${lead?' lead':''}">${lead?(e.start&&(!e.pos||e.pos==='start')?esc(fmt(e.start).replace(':00','').replace(' ',''))+' ':'')+esc(e.title):'&nbsp;'}</span>`}).join('')}${list.length>3?`<span class="more">+${list.length-3}</span>`:''}</button>`;
+      <span class="n">${d.getDate()}</span>${shown.slice(0,rows.length).map(e=>e?chipH(e,d):'<span class="chip lane-gap" aria-hidden="true">&nbsp;</span>').join('')}${specials(k).slice(0,1).map(spTag).join('')}${shown.slice(rows.length).map(e=>chipH(e,d)).join('')}${list.length>nShown?`<span class="more">+${list.length-nShown}</span>`:''}</button>`;
   }
   $('c-grid').innerHTML=h;
   drawDay();
 }
+// 월간 칸의 일정 막대. 여러 날 일정은 첫날과 그 주 첫 칸(일요일)에만 제목
+function chipH(e,d){const lead=!e.pos||e.pos==='start'||d.getDay()===0;
+  return `<span class="chip ${e.owner}${e.pos?' '+e.pos:''}${lead?' lead':''}">${lead?(e.start&&(!e.pos||e.pos==='start')?esc(fmt(e.start).replace(':00','').replace(' ',''))+' ':'')+esc(e.title):'&nbsp;'}</span>`}
 const CHEV='<svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',CHK='<svg class="ic ck2" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>';
 function drawPick(key,lab,items,cur){
   const box=$('p-'+key),open=box.querySelector('.plist:not([hidden])'),sel=items.find(o=>o.v===cur)||items[0];
@@ -1016,7 +1039,7 @@ function renderWeek(t){
   let h='';
   for(let i=0;i<7;i++){const d=new Date(s.getFullYear(),s.getMonth(),s.getDate()+i),k=ymd(d);
     h+=`<div class="wcol${i===0?' sun':i===6?' sat':''}${k===t?' today':''}"><button class="wh" data-day="${k}" aria-label="${label(k)}"><small>${DOW[i]}</small><b>${d.getDate()}</b>${specials(k).map(spTag).join('')}</button>
-      <div class="wl">${evOn(k,calF,catF).map(x=>`<button class="wev ${esc(x.owner)}" ${x.wtask?'data-wgo="'+esc(x.wgo||'check'):'data-ev="'+esc(x.id)}"><time>${esc(x.pos?tLabel(x):x.start?fmtR(x.start,x.end):'하루')}</time>${esc(x.title)}${!x.wtask&&SO?' '+SO.badge('events/'+x.id):''}</button>`).join('')}</div></div>`}
+      <div class="wl">${evOn(k,calF,catF).map(x=>`<button class="wev ${esc(x.owner)}" ${x.wtask?'data-wgo="'+esc(x.wgo||'items'):'data-ev="'+esc(x.id)}"><time>${esc(x.pos?tLabel(x):x.start?fmtR(x.start,x.end):'하루')}</time>${esc(x.title)}${!x.wtask&&SO?' '+SO.badge('events/'+x.id):''}</button>`).join('')}</div></div>`}
   $('c-week').innerHTML=h;
 }
 function drawDay(){
@@ -1064,7 +1087,7 @@ function wtodoRow(x){
   const late=!x.done&&x.due&&x.due<ymd(new Date()),c=catOf('wedding');
   return `<div class="row wrow${x.done?' done':''}"><input type="checkbox" data-wtodo="${esc(x.id)}" ${x.done?'checked':''} aria-label="완료">
     <span class="star" aria-hidden="true">💍</span>
-    <span class="grow">${esc(x.text)} <small class="empty${late?' late':''}">· ${esc(label(x.due))}${late?' 지남':''}</small></span>
+    <span class="grow">${esc(x.text)}${x.due?` <small class="empty${late?' late':''}">· ${esc(label(x.due))}${late?' 지남':''}</small>`:''}</span>
     ${c?`<span class="cat"><i class="dot" style="background:${hex(c.color,'#888')}"></i>${esc(c.name)}</span>`:''}<span class="tag ${esc(x.owner||'both')}">${NAMES[x.owner||'both']}</span></div>`;
 }
 function renderTodo(){
@@ -1204,7 +1227,9 @@ document.addEventListener('click',ev=>{
   const dt=t.closest('[data-deltodo]');if(dt)return remove('todos',dt.dataset.deltodo);
 });
 document.addEventListener('change',ev=>{
-  const w=ev.target.closest('[data-wtodo]');if(w){const x=(S.wtasks||[]).find(y=>y.id===w.dataset.wtodo);if(x)save('wtasks',{...x,done:w.checked,doneAt:w.checked?Date.now():null});return}
+  // Home에서 체크 = 준비 항목을 '결정'으로 (풀면 예전 상태로)
+  const w=ev.target.closest('[data-wtodo]');if(w){const x=(S.witems||[]).find(y=>y.id===w.dataset.wtodo);
+    if(x)save('witems',w.checked?{...x,status:'done',prevStatus:x.status&&x.status!=='done'?x.status:'todo',doneAt:Date.now()}:{...x,status:x.prevStatus&&x.prevStatus!=='done'?x.prevStatus:'todo',doneAt:null});return}
   const c=ev.target.closest('[data-todo]');if(!c)return;
   const x=S.todos.find(y=>y.id===c.dataset.todo);if(x)save('todos',{...x,done:c.checked,doneAt:c.checked?Date.now():null});
 });
@@ -1226,10 +1251,9 @@ function runSearch(){
   const hl=v=>{const s=String(v||''),i=s.toLowerCase().indexOf(q);return i<0?esc(s):esc(s.slice(0,i))+'<mark>'+esc(s.slice(i,i+q.length))+'</mark>'+esc(s.slice(i+q.length))};
   const ev=S.events.filter(e=>has(e.title,e.note)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,20);
   const td=S.todos.filter(x=>has(x.text)).slice(0,15);
-  const wd=[...(S.wtasks||[]).filter(x=>has(x.text)).map(x=>[x.text,'체크리스트'+(x.done?' · 완료':'')]),
-    ...(S.wvendors||[]).filter(x=>has(x.name,x.note)).map(x=>[x.name,'후보 · '+(x.field||'')]),
+  const wd=[    ...(S.wvendors||[]).filter(x=>has(x.name,x.note)).map(x=>[x.name,'후보 · '+(x.field||'')]),
     ...(S.wdecisions||[]).filter(x=>has(x.name,x.memo)).map(x=>[x.name+(x.memo?' · '+x.memo:''),'결정 항목']),
-    ...(S.witems||[]).filter(x=>has(x.text,x.q,x.note)).map(x=>[x.text+(x.q?' · '+x.q:''),'준비 항목']),
+    ...(S.witems||[]).filter(x=>has(x.text,x.q,x.note)).map(x=>[x.text+(x.q?' · '+x.q:''),'준비 항목'+(x.status==='done'?' · 결정':x.due?' · '+label(x.due):'')]),
     ...(S.wnotes||[]).filter(x=>has(x.title,x.note)).map(x=>[x.title,'자료']),
     ...(S.wguests||[]).filter(x=>has(x.name)).map(x=>[x.name,'하객'])].slice(0,15);
   let h='';
@@ -1356,6 +1380,6 @@ window.plannerConnect=a=>{
 };
 }
 </script>
-<script type="module" src="firebase.js?v=202612190755"></script>
+<script type="module" src="firebase.js?v=202612190805"></script>
 </body>
 </html>

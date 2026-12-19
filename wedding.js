@@ -2,8 +2,8 @@
    index.html 의 공용 도구(window.P)를 사용한다. */
 window.Wedding = (() => {
   const cols = ['wdecisions', 'wtimeline', 'wcontacts', 'witems', 'wtasks', 'wbudget', 'wvendors', 'wguests', 'wnotes'];
-  const SUBS = [['items', '준비 항목'], ['timeline', '당일 타임라인'], ['check', '체크리스트'], ['vendors', '후보 비교'], ['budget', '예산'], ['guests', '하객'], ['notes', '자료']];
-  const PARTS = [['ceremony', '결혼식', '본식에 필요한 것'], ['reception', '피로연', '파티 · 식사 · 진행'], ['shoot', '스냅 · 웨딩촬영', '사진 · 비디오']];
+  const SUBS = [['items', '준비 항목'], ['timeline', '당일 타임라인'], ['vendors', '후보 비교'], ['budget', '예산'], ['guests', '하객'], ['notes', '자료']];
+  const PARTS = [['ceremony', '결혼식', '본식에 필요한 것'], ['reception', '피로연', '파티 · 식사 · 진행'], ['shoot', '스냅 · 웨딩촬영', '사진 · 비디오'], ['prep', '기타 준비', '예산 · 하객 · 서류 · 연락']];
   const IST = { todo: '미정', look: '알아보는 중', done: '결정' };
   const PERIODS = ['12개월 전', '9개월 전', '6개월 전', '3개월 전', '1개월 전', '1주 전', '당일 · 이후'];
   const FIELDS = ['장소', '사진·영상', '드레스', '베일', '드레스·정장', '꽃·데코', '음식·케이크', '헤어·메이크업', '반지', '청첩장', '음악', '기타'];
@@ -18,11 +18,15 @@ window.Wedding = (() => {
     '1주 전': ['업체별 최종 확인 연락', '당일 준비물 챙기기'],
     '당일 · 이후': ['감사 인사 보내기', '사진 받기']
   };
-  let sub = 'items', P, root, bound = false, decOpen = '', decF = 'all', showHidden = false;
+  let sub = 'items', P, root, bound = false, decOpen = '', decF = 'all', showHidden = false, iview = 'part';
 
   /* ---- 결정 항목 (모든 웨딩 정보를 묶는 기준) ----
-     wdecisions/{id}: { name, status, owner, due, memo, order, hidden }
-     체크리스트·예산·후보·자료·준비 항목은 선택 필드 dec(결정 항목 id)로 연결. 비어 있으면 미분류 */
+     wdecisions/{id}: { name, status, statusManual, owner, due, memo, order, hidden }
+       status는 직접 정했을 때(statusManual)만 의미가 있고, 아니면 연결된 준비 항목으로 화면에서 계산 (decStatus)
+     witems/{id}: { part, text, q, note, status, owner, order, dec?, period?, due?, dueManual?, doneAt?, prevStatus? }
+       period(시점)가 있으면 결혼식 날짜 기준으로 마감일 자동. 직접 고친 마감일(dueManual)은 그대로
+     wtasks(예전 체크리스트)는 witems로 옮기고 원본엔 migrated 표시만 (지우지 않음)
+     예산·후보·자료·준비 항목은 선택 필드 dec(결정 항목 id)로 연결. 비어 있으면 미분류 */
   const DST = { todo: '미정', look: '알아보는 중', compare: '비교 중', done: '확정' };
   const DEC_DEF = [['date', '날짜'], ['venue', '장소'], ['photo', '사진/영상'], ['food', '식사'], ['flowers', '꽃·장식'], ['attire', '의상(드레스/정장)'],
     ['ring', '반지'], ['music', '음악'], ['invite', '청첩장'], ['hair', '헤어·메이크업']];
@@ -36,6 +40,18 @@ window.Wedding = (() => {
     if (col === 'wvendors') { const k = FIELD2DEC[x.field]; return k ? decId(k) : ''; }
     if (col === 'witems') { const m = KW.find(([, re]) => re.test(x.text || '')); return m ? decId(m[0]) : ''; }
     return '';
+  }
+  // 결정 카드 상태: 직접 정한 것이 아니면 연결된 준비 항목으로 계산 (화면 표시만, 저장 안 함)
+  // 예전 카드는 statusManual이 없음: 미정이 아니면 직접 정한 것으로 봄
+  const isManual = d => d.statusManual ?? ((d.status || 'todo') !== 'todo');
+  const linkedItems = id => P.S.witems.filter(x => decOf(x, 'witems') === id);
+  function decStatus(d) {
+    if (isManual(d)) return d.status || 'todo';
+    const I = linkedItems(d.id); if (!I.length) return d.status || 'todo';
+    if (I.every(x => x.status === 'done')) return 'done';
+    if (P.S.wvendors.some(v => decOf(v, 'wvendors') === d.id && vst(v) !== 'out')) return 'compare';
+    if (I.some(x => x.status === 'look' || x.status === 'done')) return 'look';
+    return 'todo';
   }
   const decs = () => [...P.S.wdecisions].sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
   const decName = id => P.S.wdecisions.find(d => d.id === id)?.name || '';
@@ -56,13 +72,14 @@ window.Wedding = (() => {
   const decField = () => `<select name="dec" aria-label="결정 항목">${decOpts(decF === 'all' || decF === 'none' ? '' : decF, false)}</select>`;
 
   function board() {
-    const l = decs().filter(d => !d.hidden), hid = decs().filter(d => d.hidden), done = l.filter(d => d.status === 'done').length;
-    const pct = l.length ? Math.round(done / l.length * 100) : 0, show = showHidden ? decs() : l;
-    return `<div class="dboard"><div class="dhead"><h3>결정 현황 <small>확정 ${done} / 전체 ${l.length}</small></h3><span class="bar dbar"><i style="width:${pct}%"></i></span></div>
-      <div class="dgrid">${show.map(d => { const late = d.due && d.status !== 'done' && d.due < P.ymd(new Date());
-        return `<button class="dcard ds-${P.esc(d.status || 'todo')}${d.hidden ? ' hid' : ''}" data-dopen="${P.esc(d.id)}">
+    const l = decs().filter(d => !d.hidden), hid = decs().filter(d => d.hidden), done = l.filter(d => decStatus(d) === 'done').length;
+    const show = showHidden ? decs() : l;
+    return `<div class="dboard"><div class="dhead"><h3>결정 현황 <small>확정 ${done} / 전체 ${l.length}</small></h3></div>
+      <div class="dgrid">${show.map(d => { const st = decStatus(d), late = d.due && st !== 'done' && d.due < P.ymd(new Date());
+        const I = linkedItems(d.id), dn = I.filter(x => x.status === 'done').length, left = I.length - dn;
+        return `<button class="dcard ds-${P.esc(st)}${d.hidden ? ' hid' : ''}" data-dopen="${P.esc(d.id)}">
           <span class="dtop"><b>${P.esc(d.name)}</b>${window.Social ? Social.badge('wdecisions/' + d.id) : ''}</span>
-          <span class="dst">${DST[d.status || 'todo']}</span>
+          <span class="dst">${I.length && !(st === 'done' && left) ? `${dn}/${I.length} 결정 · ` : ''}${DST[st]}${st === 'done' && left ? ` <small class="dleft">· 항목 ${left}개 남음</small>` : ''}</span>
           ${d.memo ? `<small class="dmemo">${P.esc(d.memo)}</small>` : ''}
           <small class="dmeta"><span class="tag ${P.esc(d.owner || 'both')}">${P.NAMES[d.owner || 'both']}</span>${d.due ? ` <span class="${late ? 'late' : ''}">🔖 ${P.esc(P.label(d.due))}</span>` : ''}</small></button>`; }).join('')}
         <form class="dcard dnew" data-wform="wdecisions"><input type="text" name="name" placeholder="+ 결정 항목 추가" aria-label="결정 항목 이름" required><button class="btn">추가</button></form></div>
@@ -76,11 +93,14 @@ window.Wedding = (() => {
     const l = decs(), i = l.findIndex(x => x.id === id);
     const pick = col => P.S[col].filter(x => decOf(x, col) === id);
     const sec = (title, n, body, go) => `<div class="card dsec"><h3>${title} <small class="empty">${n}</small>${go ? `<button class="linkb" data-dgo="${go}">탭에서 보기 →</button>` : ''}</h3>${body || '<p class="empty">연결된 항목이 없어요. 각 탭에서 결정 항목을 "' + P.esc(d.name) + '"(으)로 고르면 여기 모여요.</p>'}</div>`;
-    const V = pick('wvendors'), B = pick('wbudget'), T = pick('wtasks'), N = pick('wnotes'), I = pick('witems');
+    const V = pick('wvendors'), B = pick('wbudget'), N = pick('wnotes'), I = pick('witems'), st = decStatus(d), man = isManual(d);
+    const dn = I.filter(x => x.status === 'done').length;
     return `<div class="ddetail"><button class="ghost back" data-dclose>← 결정 현황</button>
-      <div class="card dform ds-${P.esc(d.status || 'todo')}">
+      <div class="card dform ds-${P.esc(st)}">
         <input class="dname" data-dset="${P.esc(id)}:name" value="${P.esc(d.name)}" aria-label="결정 항목 이름">
-        <div class="seg dseg">${Object.entries(DST).map(([k, n]) => `<button type="button" class="ds-${k}" data-dstat="${P.esc(id)}:${k}" aria-pressed="${(d.status || 'todo') === k}">${n}</button>`).join('')}</div>
+        <div class="seg dseg">${Object.entries(DST).map(([k, n]) => `<button type="button" class="ds-${k}" data-dstat="${P.esc(id)}:${k}" aria-pressed="${st === k}">${n}</button>`).join('')}</div>
+        <p class="dauto">${man ? `직접 정한 상태예요${I.length ? ` · 준비 항목 ${dn}/${I.length} 결정` : ''}. <button type="button" class="linkb" data-dauto="${P.esc(id)}">자동으로 되돌리기</button>`
+          : I.length ? `준비 항목 ${dn}/${I.length} 결정 기준으로 자동으로 바뀌어요. 위에서 직접 고르면 그 상태로 고정돼요.` : '연결된 준비 항목이 없어요. 상태를 직접 골라 주세요.'}</p>
         <div class="drow"><label>담당<select data-dset="${P.esc(id)}:owner">${Object.entries(P.NAMES).map(([k, n]) => `<option value="${k}" ${(d.owner || 'both') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
           <label>결정 기한 (선택)<input type="date" data-dset="${P.esc(id)}:due" value="${P.esc(d.due || '')}"></label></div>
         <label>확정 내용<input data-dset="${P.esc(id)}:memo" value="${P.esc(d.memo || '')}" placeholder="예: 5/15 오후 4시 상담"></label>
@@ -89,8 +109,7 @@ window.Wedding = (() => {
       </div>
       ${sec('후보', V.length, V.map(x => `<div class="row"><span class="grow"><b>${P.esc(x.name)}</b> <small class="empty">${x.price ? sym() + money(x.price) : ''}</small></span><span class="vstag vs-${vst(x)}">${VST[vst(x)]}</span>${safeLink(x.link) ? `<a href="${P.esc(safeLink(x.link))}" target="_blank" rel="noopener">링크</a>` : ''}</div>`).join(''), 'vendors')}
       ${sec('예산', B.length, B.map(x => `<div class="row"><span class="grow">${P.esc(x.item)}</span><small class="empty">계획 ${usd(planC(x))} · 견적 ${usd(quoteC(x))} · 실제 ${usd(actualC(x))}</small></div>`).join('') + (d.alloc ? `<p class="empty">배분 ${usd(allocC(d))} · 쓴 돈(실제/견적/계획) ${usd(sum(B, effC))}</p>` : ''), 'budget')}
-      ${sec('체크리스트', T.length, T.map(x => `<div class="row${x.done ? ' done' : ''}"><input type="checkbox" data-wtoggle="${P.esc(x.id)}" ${x.done ? 'checked' : ''} aria-label="완료"><span class="grow">${P.esc(x.text)}</span>${x.due ? `<small class="empty">${P.esc(P.label(x.due))}</small>` : ''}</div>`).join(''), 'check')}
-      ${sec('준비 항목', I.length, I.map(x => `<div class="row"><span class="grow">${P.esc(x.text)}${x.note ? ` <small class="empty">· ${P.esc(x.note)}</small>` : ''}</span><small class="empty">${IST[x.status || 'todo']}</small></div>`).join(''), 'items')}
+      ${sec('준비 항목', `${dn}/${I.length} 결정`, I.map(x => `<div class="row"><span class="grow">${P.esc(x.text)}${x.note ? ` <small class="empty">· ${P.esc(x.note)}</small>` : ''}${x.due ? ` <small class="empty${late(x) ? ' late' : ''}">· ${P.esc(P.label(x.due))}${late(x) ? ' 지남' : ''}</small>` : ''}</span><small class="ist st-${P.esc(x.status || 'todo')}">${IST[x.status || 'todo']}</small></div>`).join(''), 'items')}
       ${sec('자료', N.length, N.map(x => `<div class="row"><span class="grow">${P.esc(x.title)}</span>${safeLink(x.link) ? `<a href="${P.esc(safeLink(x.link))}" target="_blank" rel="noopener">링크</a>` : ''}</div>`).join(''), 'notes')}
       ${window.Social ? `<div class="card"><h3>반응 · 댓글</h3>${Social.thread('wdecisions/' + id)}</div>` : ''}
     </div>`;
@@ -107,8 +126,24 @@ window.Wedding = (() => {
   // 예전 항목은 dueManual이 없음: 마감일이 있으면 직접 넣은 것으로 봄
   const manual = x => x.dueManual ?? !!x.due;
   function recalc(wd) {
-    P.S.wtasks.forEach(x => { if (manual(x)) return; const d = autoDue(x.period, wd);
-      if ((x.due || '') !== d || x.dueManual !== false) P.save('wtasks', { ...x, due: d, dueManual: false }); });
+    // 시점이 있는 준비 항목만: 직접 고친 마감일은 그대로 둠
+    P.S.witems.forEach(x => { if (!x.period || manual(x)) return; const d = autoDue(x.period, wd);
+      if ((x.due || '') !== d || x.dueManual !== false) P.save('witems', { ...x, due: d, dueManual: false }); });
+  }
+  const late = x => x.due && x.status !== 'done' && x.due < P.ymd(new Date());
+  // 예전 체크리스트(wtasks) → 준비 항목. id를 고정해서 두 기기에서 동시에 해도 하나만 생김. 원본은 migrated 표시만
+  let migrating = false;
+  function migrate() {
+    // 저장하면 바로 다시 그려지므로(같은 기기 즉시 반영) 도중에 또 들어오지 않게 막음
+    if (migrating) return; const todo = P.S.wtasks.filter(x => !x.migrated); if (!todo.length) return;
+    migrating = true;
+    try { todo.forEach(x => {
+      const id = 'mt-' + x.id;
+      if (!P.S.witems.some(y => y.id === id)) P.save('witems', { id, part: 'prep', text: x.text || '', q: '', note: '', status: x.done ? 'done' : 'todo', owner: x.owner || 'both', order: 99,
+        period: x.period || '', due: x.due || '', dueManual: x.dueManual ?? !!x.due, ...(x.dec != null ? { dec: x.dec } : {}), ...(x.done && x.doneAt ? { doneAt: x.doneAt } : {}),
+        by: x.by || P.me(), at: x.at || Date.now(), from: 'wtasks/' + x.id });
+      P.save('wtasks', { ...x, migrated: true, migratedTo: 'witems/' + id });
+    }); } finally { migrating = false; }
   }
 
   // 통화 표시: 설정에서 USD $ / KRW ₩ 선택 (표시 형식만, 환율 변환 없음)
@@ -119,7 +154,8 @@ window.Wedding = (() => {
   const ownerSel = (name, v) => `<select name="${name}" aria-label="담당">${Object.entries(P.NAMES).map(([k, n]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
 
   function head() {
-    const t = P.S.wtasks, done = t.filter(x => x.done).length, pct = t.length ? Math.round(done / t.length * 100) : 0;
+    // 진행률은 준비 항목 하나로 (숨긴 결정 항목에 속한 것도 포함)
+    const t = P.S.witems, done = t.filter(x => x.status === 'done').length, pct = t.length ? Math.round(done / t.length * 100) : 0;
     const wd = P.SET.weddingDate;
     let dd = '날짜 미정';
     if (wd) { const diff = Math.round((P.parse(wd) - P.parse(P.ymd(new Date()))) / 864e5); dd = diff > 0 ? 'D-' + diff : diff === 0 ? 'D-day' : 'D+' + (-diff); }
@@ -127,48 +163,49 @@ window.Wedding = (() => {
       <label class="wdate">결혼식 날짜<input type="date" id="w-date" value="${P.esc(wd || '')}"></label></div>
       <div class="wsum">
         <div><b>${dd}</b><small>${wd ? P.esc(P.label(wd)) : '날짜를 정하면 D-day가 떠요'}</small></div>
-        <div class="grow"><b>${pct}%</b><small>체크리스트 ${done} / ${t.length} 완료</small><span class="bar"><i style="width:${pct}%"></i></span></div>
+        <div class="grow"><b>${pct}%</b><small>준비 ${done} / 전체 ${t.length} 결정</small><span class="bar"><i style="width:${pct}%"></i></span></div>
       </div>
       ${decOpen ? '' : board()}
       ${decOpen ? '' : `<div class="filters wsub" role="tablist">${SUBS.map(([k, n]) => `<button role="tab" data-wsub="${k}" aria-pressed="${sub === k}">${n}</button>`).join('')}</div>`}`;
   }
 
+  // 준비 항목 한 줄: 상태 · 이름 · 결정 항목 · 삭제 / 질문 / 시점·마감일 / 메모
+  const irow = x => { const id = P.esc(x.id), lt = late(x);
+    return `<div class="witem st-${P.esc(x.status || 'todo')}"><div class="wline">
+        <select class="wst" data-wist="${id}" aria-label="상태">${Object.entries(IST).map(([v, t]) => `<option value="${v}" ${(x.status || 'todo') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+        <span class="grow wtx">${P.esc(x.text)}</span>
+        <button class="x" data-wdel="witems:${id}" aria-label="삭제">×</button></div>
+      ${x.q ? `<p class="wqq">? ${P.esc(x.q)}</p>` : ''}
+      <div class="wdl"><select class="wper" data-wiper="${id}" aria-label="${P.esc(x.text)} 시점"><option value="">시점 없음</option>${PERIODS.map(p => `<option ${x.period === p ? 'selected' : ''}>${p}</option>`).join('')}</select>
+        <span class="wdue${lt ? ' late' : ''}">${x.due && !manual(x) ? '<small>자동</small>' : ''}<input type="date" data-widue="${id}" value="${P.esc(x.due || '')}" aria-label="${P.esc(x.text)} 마감일"></span>${lt ? '<small class="latet">지남</small>' : ''}${decPick('witems', x)}</div>
+      <input class="wmemo" data-wimemo="${id}" value="${P.esc(x.note || '')}" placeholder="메모 · 결정한 내용" aria-label="${P.esc(x.text)} 메모"></div>`; };
+
   function items() {
     const l = P.S.witems.filter(x => passF(x, 'witems')), ord = (a, b) => (a.order ?? 99) - (b.order ?? 99) || (a.at || 0) - (b.at || 0);
     const c = k => l.filter(x => (x.status || 'todo') === k).length, qs = l.filter(x => x.q && x.status !== 'done');
+    const tools = `<div class="wivw"><div class="mode" role="group" aria-label="보기">${[['part', '분야별'], ['due', '마감순']].map(([k, n]) => `<button type="button" data-iview="${k}" aria-pressed="${iview === k}">${n}</button>`).join('')}</div>
+      <button type="button" class="ghost" data-wtemplate>예시 체크리스트 불러오기</button></div>
+      <p class="empty wihint">${P.SET.weddingDate ? '시점을 고르면 결혼식 날짜 기준으로 마감일이 자동으로 정해져요("자동"). 직접 고친 날짜는 그대로예요. 지우면 다시 자동으로 돌아가요.' : '결혼식 날짜를 정하면 시점별 마감일이 자동으로 채워져요.'} 마감일이 있는 항목은 Calendar와 Home에 💍로 보여요.</p>`;
+    let body;
+    if (iview === 'due') {
+      const d = l.filter(x => x.due).sort((a, b) => a.due.localeCompare(b.due));
+      const groups = PERIODS.map(p => [p, d.filter(x => x.period === p)]).concat([['날짜만 정한 항목', d.filter(x => !PERIODS.includes(x.period))]]).filter(([, g]) => g.length);
+      body = groups.map(([p, g]) => `<div class="card wgroup"><h3>${P.esc(p)} <small class="empty">${g.filter(x => x.status === 'done').length}/${g.length} 결정</small></h3>${g.map(irow).join('')}</div>`).join('')
+        || '<div class="card"><p class="empty">마감일이 있는 항목이 없어요. 항목마다 시점이나 날짜를 정하면 여기 날짜순으로 모여요.</p></div>';
+    } else {
+      body = `<div class="wparts">${PARTS.map(([k, n, ds]) => { const g = l.filter(x => (x.part || 'prep') === k).sort(ord), dn = g.filter(x => x.status === 'done').length;
+        if (k === 'prep' && !g.length && !P.S.witems.some(x => x.part === 'prep')) return '';
+        return `<div class="card wgroup"><h3>${n} <small class="empty">${ds} · ${dn}/${g.length} 결정</small></h3>
+        ${g.map(irow).join('') || '<p class="empty">아직 항목이 없어요</p>'}
+        <form class="add" data-wform="witems"><input type="hidden" name="part" value="${k}"><input type="text" name="text" placeholder="${n} 항목 추가" aria-label="${n} 항목" required>
+          <input type="text" name="q" placeholder="고민 중인 질문 (선택)" aria-label="질문"><select name="period" aria-label="시점"><option value="">시점 없음</option>${PERIODS.map(p => `<option>${p}</option>`).join('')}</select>${decField()}<button class="btn">추가</button></form></div>`; }).join('')}</div>`;
+    }
     return `<div class="wnums"><div><small>전체 항목</small><b>${l.length}개</b></div><div><small>결정</small><b>${c('done')}개</b></div>
       <div><small>알아보는 중</small><b>${c('look')}개</b></div><div><small>미정</small><b>${c('todo')}개</b></div></div>`
       + (qs.length ? `<div class="card wq"><h3>같이 정해야 할 것 <small class="empty">${qs.length}</small></h3>
-        ${qs.map(x => `<div class="row"><span class="wpart">${P.esc((PARTS.find(p => p[0] === x.part) || [, ''])[1])}</span><span class="grow"><b>${P.esc(x.text)}</b> · ${P.esc(x.q)}</span></div>`).join('')}</div>` : '')
-      + `<div class="wparts">${PARTS.map(([k, n, d]) => { const g = l.filter(x => x.part === k).sort(ord), dn = g.filter(x => x.status === 'done').length;
-        return `<div class="card wgroup"><h3>${n} <small class="empty">${d} · ${dn}/${g.length} 결정</small></h3>
-        ${g.map(x => `<div class="witem st-${P.esc(x.status || 'todo')}"><div class="wline">
-            <select class="wst" data-wist="${P.esc(x.id)}" aria-label="상태">${Object.entries(IST).map(([v, t]) => `<option value="${v}" ${(x.status || 'todo') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
-            <span class="grow wtx">${P.esc(x.text)}</span>${decPick('witems', x)}
-            <button class="x" data-wdel="witems:${P.esc(x.id)}" aria-label="삭제">×</button></div>
-          ${x.q ? `<p class="wqq">? ${P.esc(x.q)}</p>` : ''}
-          <input class="wmemo" data-wimemo="${P.esc(x.id)}" value="${P.esc(x.note || '')}" placeholder="메모 · 결정한 내용" aria-label="${P.esc(x.text)} 메모"></div>`).join('') || '<p class="empty">아직 항목이 없어요</p>'}
-        <form class="add" data-wform="witems"><input type="hidden" name="part" value="${k}"><input type="text" name="text" placeholder="${n} 항목 추가" aria-label="${n} 항목" required>
-          <input type="text" name="q" placeholder="고민 중인 질문 (선택)" aria-label="질문">${decField()}<button class="btn">추가</button></form></div>`; }).join('')}</div>`;
+        ${qs.map(x => `<div class="row"><span class="wpart">${P.esc((PARTS.find(p => p[0] === (x.part || 'prep')) || [, ''])[1])}</span><span class="grow"><b>${P.esc(x.text)}</b> · ${P.esc(x.q)}</span></div>`).join('')}</div>` : '')
+      + tools + body;
   }
-
-  function check() {
-    const t = P.S.wtasks.filter(x => passF(x, 'wtasks'));
-    if (!P.S.wtasks.length) return `<div class="card"><p class="empty">아직 체크리스트가 비어 있어요. 스몰웨딩 준비에 흔히 필요한 단계를 예시로 불러올 수 있어요.</p>
-      <button class="btn" data-wtemplate>예시 체크리스트 불러오기</button>${addTask()}</div>`;
-    const groups = PERIODS.map(p => [p, t.filter(x => (x.period || '기타') === p)]).concat([['기타', t.filter(x => !PERIODS.includes(x.period))]]).filter(([, l]) => l.length);
-    return groups.map(([p, l]) => `<div class="card wgroup"><h3>${P.esc(p)} <small class="empty">${l.filter(x => x.done).length}/${l.length}</small></h3>
-      ${l.map(x => `<div class="row${x.done ? ' done' : ''}"><input type="checkbox" data-wtoggle="${P.esc(x.id)}" ${x.done ? 'checked' : ''} aria-label="완료">
-        <span class="grow">${P.esc(x.text)}</span>
-        <span class="wdue${x.due && !x.done && x.due < P.ymd(new Date()) ? ' late' : ''}">${x.due && !manual(x) ? '<small>자동</small>' : ''}<input type="date" data-wdue="${P.esc(x.id)}" value="${P.esc(x.due || '')}" aria-label="${P.esc(x.text)} 마감일"></span>
-        ${decPick('wtasks', x)}<span class="tag ${P.esc(x.owner)}">${P.NAMES[x.owner] || ''}</span>
-        <button class="x" data-wdel="wtasks:${P.esc(x.id)}" aria-label="삭제">×</button></div>`).join('')}</div>`).join('')
-      + `<div class="card">${addTask()}<p class="empty">${P.SET.weddingDate ? '마감일은 결혼식 날짜 기준으로 자동으로 정해져요("자동"). 직접 고친 날짜는 결혼식 날짜를 바꿔도 그대로예요. 지우면 다시 자동으로 돌아가요.' : '결혼식 날짜를 정하면 시점별 마감일이 자동으로 채워져요.'} 마감일이 있는 항목은 Calendar와 Home에 💍로 보여요.</p></div>`;
-  }
-  const addTask = () => `<form class="add" data-wform="wtasks">
-    <input type="text" name="text" placeholder="할 일 추가" aria-label="할 일" required>
-    <select name="period" aria-label="시기">${PERIODS.map(p => `<option>${p}</option>`).join('')}</select>
-    ${ownerSel('owner', 'both')}${decField()}<input type="date" name="due" aria-label="마감일"><button class="btn">추가</button></form>`;
 
   /* ---- 예산 ----
      금액은 모두 센트 단위 정수로 저장·계산 (소수점 오차 없음)
@@ -367,7 +404,7 @@ window.Wedding = (() => {
   function choose(x) {
     const did = decOf(x, 'wvendors'), d = P.S.wdecisions.find(y => y.id === did);
     P.save('wvendors', { ...x, vstatus: 'chosen', chosen: true });
-    if (d) P.save('wdecisions', { ...d, status: 'done', memo: d.memo || x.name });
+    if (d) P.save('wdecisions', { ...d, status: 'done', statusManual: true, memo: d.memo || x.name });
     const others = P.S.wvendors.filter(y => y.id !== x.id && did && decOf(y, 'wvendors') === did && !['out', 'chosen'].includes(vst(y)));
     if (others.length && confirm(`같은 결정 항목의 다른 후보 ${others.length}개(${others.map(y => y.name).join(', ')})를 탈락으로 바꿀까요?`))
       others.forEach(y => P.save('wvendors', { ...y, vstatus: 'out', chosen: false }));
@@ -498,8 +535,9 @@ window.Wedding = (() => {
   function render(p) {
     P = p; root = document.getElementById('w-root'); if (!root) return;
     if (P.ready?.() && !P.SET.decSeed) seedDecs();
+    if (P.ready?.()) migrate();
     const body = decOpen ? decDetail(decOpen) : '';
-    root.innerHTML = head() + (body ? body : (sub === 'guests' || sub === 'timeline' ? '' : decFilter()) + ({ items, timeline, check, budget, vendors, guests, notes }[sub])());
+    root.innerHTML = head() + (body ? body : (sub === 'guests' || sub === 'timeline' ? '' : decFilter()) + ({ items, timeline, budget, vendors, guests, notes }[sub] || items)());
     if (decOpen && window.Social && document.querySelector('section[data-view=wedding].on')) Social.markSeen('wdecisions/' + decOpen);
     if (!bound) bind();
   }
@@ -526,7 +564,9 @@ window.Wedding = (() => {
       if (b('data-dgo')) { const id = decOpen; sub = b('data-dgo').dataset.dgo; decF = id; decOpen = ''; return render(P); }
       if (b('data-dhid')) { showHidden = !showHidden; return render(P); }
       if (b('data-decf-clear')) { decF = 'all'; return render(P); }
-      if (b('data-dstat')) { const [id, k] = b('data-dstat').dataset.dstat.split(':'), d = P.S.wdecisions.find(x => x.id === id); if (d) P.save('wdecisions', { ...d, status: k }); return; }
+      if (b('data-dstat')) { const [id, k] = b('data-dstat').dataset.dstat.split(':'), d = P.S.wdecisions.find(x => x.id === id); if (d) P.save('wdecisions', { ...d, status: k, statusManual: true }); return; }
+      if (b('data-dauto')) { const d = P.S.wdecisions.find(x => x.id === b('data-dauto').dataset.dauto); if (d) P.save('wdecisions', { ...d, statusManual: false }); return; }
+      if (b('data-iview')) { iview = b('data-iview').dataset.iview; return render(P); }
       if (b('data-dhide')) { const d = P.S.wdecisions.find(x => x.id === b('data-dhide').dataset.dhide); if (d) P.save('wdecisions', { ...d, hidden: !d.hidden }); return; }
       if (b('data-dmove')) {
         const [id, dir] = b('data-dmove').dataset.dmove.split(':'), l = decs(), i = l.findIndex(x => x.id === id), j = i + +dir;
@@ -536,7 +576,12 @@ window.Wedding = (() => {
         return;
       }
       if (b('data-wtemplate')) {
-        Object.entries(TEMPLATE).forEach(([period, items]) => items.forEach(text => P.save('wtasks', { id: P.uid(), text, period, owner: 'both', due: autoDue(period, P.SET.weddingDate), dueManual: false, done: false })));
+        // 같은 이름의 준비 항목이 있으면 건너뛰고 없는 것만 시점과 함께 추가 (id 고정: 두 번 눌러도 중복 안 생김)
+        const norm = v => String(v || '').replace(/\s/g, '').toLowerCase(), have = new Set(P.S.witems.map(x => norm(x.text)));
+        let n = 0;
+        Object.entries(TEMPLATE).forEach(([period, l], pi) => l.forEach((text, i) => { if (have.has(norm(text))) return; n++;
+          P.save('witems', { id: `tpl-${pi}-${i}`, part: 'prep', text, q: '', note: '', status: 'todo', owner: 'both', order: pi * 10 + i, period, due: autoDue(period, P.SET.weddingDate), dueManual: false, by: P.me(), at: Date.now() }); }));
+        P.status(n ? `예시 항목 ${n}개를 '기타 준비'에 추가했어요.` : '예시 항목이 이미 모두 있어요.');
         return;
       }
       if (b('data-wdel')) { const [col, id] = b('data-wdel').dataset.wdel.split(':'); return P.remove(col, id); }
@@ -545,7 +590,7 @@ window.Wedding = (() => {
       if (b('data-vchoose')) { const x = P.S.wvendors.find(y => y.id === b('data-vchoose').dataset.vchoose); if (x) choose(x); return; }
       if (b('data-vunchoose')) { const x = P.S.wvendors.find(y => y.id === b('data-vunchoose').dataset.vunchoose); if (!x) return;
         P.save('wvendors', { ...x, vstatus: 'look', chosen: false }); const d = P.S.wdecisions.find(y => y.id === decOf(x, 'wvendors'));
-        if (d && d.status === 'done') P.save('wdecisions', { ...d, status: 'compare' }); return; }
+        if (d && decStatus(d) === 'done') P.save('wdecisions', { ...d, status: 'compare', statusManual: false }); return; }
       if (b('data-vrate')) { const [id, n] = b('data-vrate').dataset.vrate.split(':'), x = P.S.wvendors.find(y => y.id === id); if (!x) return;
         const rs = { ...rates(x) }; rs[P.me()] = rs[P.me()] === +n ? 0 : +n; return P.save('wvendors', { ...x, rates: rs }); }
       if (b('data-vview')) { vview = b('data-vview').dataset.vview; return render(P); }
@@ -582,11 +627,13 @@ window.Wedding = (() => {
       if (t.dataset.wdec) { const [col, id] = t.dataset.wdec.split(':'), x = P.S[col].find(y => y.id === id); if (x) P.save(col, { ...x, dec: t.value }); return; }
       if (t.dataset.dset) { const [id, k] = t.dataset.dset.split(':'), d = P.S.wdecisions.find(x => x.id === id); if (d) P.save('wdecisions', { ...d, [k]: k === 'name' ? (t.value.trim() || d.name) : t.value.trim() }); return; }
       if (t.id === 'w-date') { P.saveSettings({ weddingDate: t.value }); return recalc(t.value); }
-      if (t.dataset.wdue) { const x = P.S.wtasks.find(y => y.id === t.dataset.wdue); if (!x) return;
-        return P.save('wtasks', t.value ? { ...x, due: t.value, dueManual: true } : { ...x, due: autoDue(x.period, P.SET.weddingDate), dueManual: false }); }
+      if (t.dataset.widue) { const x = P.S.witems.find(y => y.id === t.dataset.widue); if (!x) return;
+        return P.save('witems', t.value ? { ...x, due: t.value, dueManual: true } : { ...x, due: autoDue(x.period, P.SET.weddingDate), dueManual: false }); }
+      if (t.dataset.wiper) { const x = P.S.witems.find(y => y.id === t.dataset.wiper); if (!x) return;
+        const period = t.value, keep = manual(x) && x.due;
+        return P.save('witems', { ...x, period, ...(keep ? {} : { due: autoDue(period, P.SET.weddingDate), dueManual: false }) }); }
       if (t.dataset.wpay) { const [id, k] = t.dataset.wpay.split(':'), x = P.S.wbudget.find(y => y.id === id); if (x) P.save('wbudget', { ...x, [k]: t.value.trim() }); return; }
-      if (t.dataset.wtoggle) { const x = P.S.wtasks.find(y => y.id === t.dataset.wtoggle); if (x) P.save('wtasks', { ...x, done: t.checked, doneAt: t.checked ? Date.now() : null }); }
-      if (t.dataset.wist) { const x = P.S.witems.find(y => y.id === t.dataset.wist); if (x) P.save('witems', { ...x, status: t.value }); }
+      if (t.dataset.wist) { const x = P.S.witems.find(y => y.id === t.dataset.wist); if (x) P.save('witems', { ...x, status: t.value, doneAt: t.value === 'done' ? (x.doneAt || Date.now()) : null }); }
       if (t.dataset.wimemo) { const x = P.S.witems.find(y => y.id === t.dataset.wimemo); if (x) P.save('witems', { ...x, note: t.value.trim() }); }
       if (t.dataset.wstatus) { const x = P.S.wguests.find(y => y.id === t.dataset.wstatus); if (x) P.save('wguests', { ...x, status: t.value }); }
     });
@@ -598,8 +645,7 @@ window.Wedding = (() => {
       ev.preventDefault();
       const item = { id: P.uid(), by: P.me(), at: Date.now() };
       new FormData(f).forEach((v, k) => item[k] = String(v).trim());
-      if (f.dataset.wform === 'wtasks') { item.done = false; item.dueManual = !!item.due; if (!item.due) item.due = autoDue(item.period, P.SET.weddingDate); }
-      if (f.dataset.wform === 'witems') { item.status = 'todo'; item.owner = 'both'; }
+      if (f.dataset.wform === 'witems') { item.status = 'todo'; item.owner = 'both'; if (item.period) { item.due = autoDue(item.period, P.SET.weddingDate); item.dueManual = false; } else delete item.period; }
       if (f.dataset.wform === 'wtimeline') Object.assign(item, { dur: Math.max(0, +item.dur || 0), place: '', whoName: '', vendor: '', note: '', bring: '', order: P.S.wtimeline.length });
       if (f.dataset.wform === 'wbudget') { item.planC = toC(item.plan); delete item.plan; Object.assign(item, { quoteC: 0, actualC: 0, pays: [] }); }
       if (f.dataset.wform === 'wvendors') Object.assign(item, { vstatus: 'look', rates: {}, vals: {} });
@@ -608,9 +654,9 @@ window.Wedding = (() => {
     });
   }
 
-  const go = k => { if (k.startsWith('dec:')) { decOpen = k.slice(4); return; } decOpen = ''; if (SUBS.some(s => s[0] === k)) sub = k; };
+  const go = k => { if (k.startsWith('dec:')) { decOpen = k.slice(4); return; } decOpen = ''; if (k === 'check') k = 'items'; if (SUBS.some(s => s[0] === k)) sub = k; };
   // 캘린더용: 결정 기한 (확정·숨김 제외)
-  const decDues = () => (P ? P.S.wdecisions : []).filter(d => d.due && d.status !== 'done' && !d.hidden);
+  const decDues = () => (P ? P.S.wdecisions : []).filter(d => d.due && decStatus(d) !== 'done' && !d.hidden);
   addEventListener('afterprint', () => document.body.classList.remove('print-tl'));
   // 결혼식 당일: 타임라인을 보고 있으면 1분마다 "지금" 갱신
   setInterval(() => { if (P && sub === 'timeline' && !decOpen && document.querySelector('section[data-view=wedding].on') && P.SET.weddingDate === laNow().date && !root.contains(document.activeElement)) render(P); }, 60000);
