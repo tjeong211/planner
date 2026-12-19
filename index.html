@@ -117,7 +117,8 @@ body:has(section[data-view=wedding].on) .fab,body:has(section[data-view=todo].on
 .av.all{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}.av.all .ic{width:15px;height:15px}
 .cdot{width:14px;height:14px;border-radius:50%;flex:none;margin:0 5px;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 0%,transparent)}
 .sample{font-size:13px;color:var(--mute);margin-top:28px}
-.tag{display:inline-block;font-size:12px;font-weight:700;padding:0 8px;border-radius:20px;color:color-mix(in srgb,var(--c) 70%,var(--ink));white-space:nowrap;background:color-mix(in srgb,var(--c) 10%,var(--card));border:1.5px solid var(--c)}
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:0 8px;border-radius:6px;color:var(--ink);white-space:nowrap;background:var(--card);border:1px solid var(--line)}
+.tag::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
 .justin{--c:var(--j);--t:var(--jt)}.heeju{--c:var(--h);--t:var(--ht)}.both{--c:var(--b);--t:var(--bt)}
 
 /* event rows (lists) */
@@ -718,9 +719,8 @@ function renderToday(){
   $('t-tmr').innerHTML=tm.map(e=>evRow(e)).join('')||'<p class="empty">내일 일정이 없어요</p>';
 }
 function renderCal(){
-  const AV={justin:'J',heeju:'H',both:'우'};
   drawPick('who','l-who',['all','justin','heeju','both'].map(k=>({v:k,t:k==='all'?'전체':NAMES[k],
-    ic:k==='all'?`<span class="av all" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M21.5 20a6.5 6.5 0 0 0-4-6"/></svg></span>`:`<span class="av" aria-hidden="true" style="background:var(--${k==='justin'?'j':k==='heeju'?'h':'b'})">${AV[k]}</span>`})),calF);
+    ic:k==='all'?`<i class="cdot" aria-hidden="true" style="background:conic-gradient(var(--j) 0 120deg,var(--h) 0 240deg,var(--b) 0)"></i>`:`<i class="cdot" aria-hidden="true" style="background:var(--${k==='justin'?'j':k==='heeju'?'h':'b'})"></i>`})),calF);
   if(catF!=='all'&&!SET.cats.some(c=>c.id===catF))catF='all';
   const cc=SET.cats.map(c=>hex(c.color,'#888'));
   drawPick('cat','l-cat',[{v:'all',t:'모든 카테고리',ic:`<i class="cdot" aria-hidden="true" style="background:conic-gradient(${cc.length?cc.map((c,i)=>`${c} ${i/cc.length*360}deg ${(i+1)/cc.length*360}deg`).join(','):'#888 0 360deg'})"></i>`},
