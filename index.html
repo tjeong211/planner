@@ -128,6 +128,13 @@ form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);bord
 .del{margin-right:auto;color:var(--h);border-color:var(--h)}
 
 /* settings */
+.acct{font-size:14px;padding:0 14px}
+#login{position:fixed;inset:0;background:var(--band);color:var(--bandink);display:grid;place-items:center;z-index:50;padding:16px}
+#login[hidden]{display:none}
+#login div{max-width:420px;text-align:center;display:grid;gap:14px}
+#login h2{font-size:clamp(32px,6vw,44px)}
+#login .btn{background:#fff;color:#171a26}
+#login-msg{color:#ffb3c4;min-height:1.5em}
 .gear{min-height:40px;min-width:40px;border-radius:20px;border:1px solid #ffffff40;background:transparent;color:inherit;font-size:18px}
 .srow{display:flex;gap:8px;align-items:center}
 .srow input[type=text]{flex:1}
@@ -169,6 +176,12 @@ input[type=color]{width:52px;height:44px;padding:3px;border:1px solid var(--line
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
+<div id="login" hidden><div>
+  <h2>우리 플래너</h2>
+  <p>Justin과 희주만 들어올 수 있어요. Google 계정으로 로그인해 주세요.</p>
+  <button class="btn" id="login-btn">Google로 로그인</button>
+  <p id="login-msg"></p>
+</div></div>
 <header>
   <div class="wrap top">
     <h1>우리 플래너</h1>
@@ -176,6 +189,7 @@ input[type=color]{width:52px;height:44px;padding:3px;border:1px solid var(--line
       <button id="me-justin" data-me="justin" aria-pressed="false">Justin</button>
       <button id="me-heeju" data-me="heeju" aria-pressed="false">희주</button>
     </div>
+    <button class="gear acct" id="acct" hidden>로그아웃</button>
     <button class="gear" id="open-set" aria-label="색깔과 카테고리 설정">⚙</button>
   </div>
   <nav class="wrap" aria-label="탭">
@@ -312,7 +326,8 @@ const HEX=/^#[0-9a-f]{6}$/i,hex=(c,f)=>HEX.test(c||'')?c:f;
 let SET={...structuredClone(DEF),...ls.get('planner.settings',{})};
 const PALETTE=['#2f5bea','#4a6cf7','#0ea5e9','#0e9a7f','#4caf50','#e0a100','#f08c2e','#e5476d','#d94f8a','#8a5cd6','#6b4f3a','#8a8f9e'];
 function applyColors(){const r=document.documentElement.style;r.setProperty('--j',hex(SET.colors.justin,DEF.colors.justin));r.setProperty('--h',hex(SET.colors.heeju,DEF.colors.heeju));r.setProperty('--b',hex(SET.colors.both,DEF.colors.both))}
-function saveSettings(patch){SET={...SET,...patch};ls.set('planner.settings',SET);applyColors();render()}
+function saveSettings(patch){SET={...SET,...patch};ls.set('planner.settings',SET);applyColors();render();
+  if(db)db.doc('settings/main').set(SET).catch(()=>status('설정을 저장하지 못했어요.'))}
 const catOf=id=>SET.cats.find(c=>c.id===id);
 let db=null,me=ls.get('planner.me','justin'),calMonth=new Date(),selDay=ymd(new Date()),calF='all',catF='all',todoF='all';
 calMonth.setDate(1);
@@ -492,25 +507,26 @@ $('set-form').addEventListener('submit',ev=>{ev.preventDefault();
 applyColors();
 route();render();
 setInterval(renderToday,60000);
-const timer=setTimeout(()=>{if(!db)fallback()},10000);
-const hasClaude=!!window.claude?.use;
+const timer=setTimeout(()=>{if(!db&&!started)fallback()},15000);
+let started=false;
+window.plannerStatus=status;
 function fallback(){
+  started=true;
   COLS.forEach(c=>S[c]=ls.get('planner.'+c,[]));
-  status('초안 버전: 아직 공유 저장소가 없어서 이 기기(브라우저)에만 저장돼요.');render();
+  status('초안 모드: Firebase 설정 전이라 이 기기(브라우저)에만 저장돼요.');render();
 }
-(async()=>{
-  if(!hasClaude){clearTimeout(timer);return fallback()}
-  try{db=await window.claude.use('db')}catch{db=null}
+window.plannerConnect=a=>{
+  if(started)return;
   clearTimeout(timer);
-  if(!db)return fallback();
-  status('');
+  if(!a)return fallback();
+  started=true;db=a;status('');
   COLS.forEach(col=>db.collection(col).onSnapshot(s=>{
-    S[col]=s.docs.map(d=>({...d.data(),id:d.id}));
-    if(S.events.some(e=>e.sample))$('sample-note').textContent='지금 보이는 일정 몇 개는 예시예요. 수정하거나 지워도 됩니다.';
-    render();
-  },()=>status('데이터를 불러오지 못했어요. 새로고침해 주세요.')));
-})();
+    S[col]=s.docs.map(d=>({...d.data(),id:d.id}));render();
+  },e=>{if(e?.code!=='permission-denied')status('데이터를 불러오지 못했어요. 새로고침해 주세요.')}));
+  db.doc('settings/main').onSnapshot(s=>{if(s.exists){SET={...structuredClone(DEF),...s.data()};ls.set('planner.settings',SET);applyColors();render()}},()=>{});
+};
 }
 </script>
+<script type="module" src="firebase.js"></script>
 </body>
 </html>

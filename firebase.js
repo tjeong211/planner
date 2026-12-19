@@ -1,0 +1,67 @@
+// Firebase 연결: Google 로그인 + Firestore 실시간 공유 저장소.
+// index.html 의 window.plannerConnect(adapter|null) 로 저장소를 넘긴다.
+// 설정값이 아직 없으면(null) 이 기기에만 저장하는 초안 모드로 동작한다.
+import { firebaseConfig } from './firebase-config.js';
+
+const V = '13.4.0';
+const base = `https://www.gstatic.com/firebasejs/${V}/`;
+const connect = a => window.plannerConnect?.(a);
+
+if (!firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith('PASTE')) {
+  connect(null);
+} else {
+  start().catch(err => {
+    console.error(err);
+    window.plannerStatus?.('Firebase에 연결하지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.');
+    connect(null);
+  });
+}
+
+async function start() {
+  const [{ initializeApp }, A, F] = await Promise.all([
+    import(base + 'firebase-app.js'),
+    import(base + 'firebase-auth.js'),
+    import(base + 'firebase-firestore.js')
+  ]);
+  const app = initializeApp(firebaseConfig);
+  const auth = A.getAuth(app);
+  const fs = F.initializeFirestore(app, { localCache: F.persistentLocalCache() });
+
+  const gate = document.getElementById('login');
+  const acct = document.getElementById('acct');
+  document.getElementById('login-btn').onclick = () =>
+    A.signInWithPopup(auth, new A.GoogleAuthProvider()).catch(e => {
+      document.getElementById('login-msg').textContent = '로그인하지 못했어요: ' + e.code;
+    });
+  acct.onclick = () => A.signOut(auth).then(() => location.reload());
+
+  let connected = false;
+  A.onAuthStateChanged(auth, user => {
+    if (!user) { gate.hidden = false; acct.hidden = true; return; }
+    gate.hidden = true;
+    acct.hidden = false;
+    acct.textContent = '로그아웃';
+    acct.title = user.email || '';
+    if (connected) return;
+    connected = true;
+    connect({
+      doc: path => {
+        const ref = F.doc(fs, path);
+        return {
+          set: data => F.setDoc(ref, data),
+          delete: () => F.deleteDoc(ref),
+          onSnapshot: (cb, err) => F.onSnapshot(ref, s => cb({ exists: s.exists(), data: () => s.data() }), err)
+        };
+      },
+      collection: col => ({
+        onSnapshot: (cb, err) => F.onSnapshot(F.collection(fs, col),
+          s => cb({ docs: s.docs.map(d => ({ id: d.id, data: () => d.data() })) }),
+          e => {
+            if (e.code === 'permission-denied')
+              window.plannerStatus?.(`${user.email} 계정은 이 플래너에 들어올 수 없어요. 허용된 Google 계정으로 다시 로그인해 주세요.`);
+            err?.(e);
+          })
+      })
+    });
+  });
+}

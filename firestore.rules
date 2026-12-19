@@ -1,0 +1,16 @@
+rules_version = '2';
+// Firebase 콘솔 > Firestore Database > 규칙 탭에 이 내용을 붙여 넣고,
+// 아래 두 이메일을 Justin과 희주의 Google 계정 이메일로 바꾼 뒤 "게시"를 누르세요.
+// (실제 이메일은 이 파일에 적어서 GitHub에 올리지 말고, 콘솔에만 넣으세요.)
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isUs() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['JUSTIN_EMAIL@gmail.com', 'HEEJU_EMAIL@gmail.com'];
+    }
+    match /{document=**} {
+      allow read, write: if isUs();
+    }
+  }
+}
