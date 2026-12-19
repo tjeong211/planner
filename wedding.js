@@ -86,12 +86,12 @@ window.Wedding = (() => {
   function guests() {
     const l = P.S.wguests, c = k => l.filter(x => x.status === k).length;
     return `<div class="wnums"><div><small>전체</small><b>${l.length}명</b></div><div><small>참석</small><b>${c('yes')}명</b></div><div><small>미정</small><b>${c('wait')}명</b></div>
-      <div><small>Justin 쪽 / 희주 쪽</small><b>${l.filter(x => x.side === 'justin').length} / ${l.filter(x => x.side === 'heeju').length}</b></div></div>
+      <div><small>Justin 쪽 / Heeju 쪽</small><b>${l.filter(x => x.side === 'justin').length} / ${l.filter(x => x.side === 'heeju').length}</b></div></div>
       <div class="card">${l.map(x => `<div class="row"><span class="grow">${P.esc(x.name)}</span><span class="tag ${P.esc(x.side)}">${P.NAMES[x.side] || ''}</span>
         <select data-wstatus="${P.esc(x.id)}" aria-label="참석 여부">${Object.entries(STATUS).map(([k, n]) => `<option value="${k}" ${x.status === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
         <button class="x" data-wdel="wguests:${P.esc(x.id)}" aria-label="삭제">×</button></div>`).join('') || '<p class="empty">하객을 추가해 보세요</p>'}
       <form class="add" data-wform="wguests"><input type="text" name="name" placeholder="이름" aria-label="이름" required>
-      <select name="side" aria-label="어느 쪽"><option value="justin">Justin 쪽</option><option value="heeju">희주 쪽</option><option value="both">둘 다</option></select>
+      <select name="side" aria-label="어느 쪽"><option value="justin">Justin 쪽</option><option value="heeju">Heeju 쪽</option><option value="both">둘 다</option></select>
       <input type="hidden" name="status" value="wait"><button class="btn">추가</button></form></div>`;
   }
 

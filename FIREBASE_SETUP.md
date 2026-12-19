@@ -1,6 +1,6 @@
 # Firebase 연결 안내 (처음 한 번만)
 
-플래너를 Justin과 희주가 같이 쓰려면 Firebase(Google의 무료 서비스)를 연결해야 합니다. 10~15분 정도 걸립니다.
+플래너를 Justin과 Heeju가 같이 쓰려면 Firebase(Google의 무료 서비스)를 연결해야 합니다. 10~15분 정도 걸립니다.
 
 ## 1. Firebase 프로젝트 만들기
 1. https://console.firebase.google.com 에 Google 계정으로 들어갑니다.
@@ -30,7 +30,7 @@
 1. GitHub 저장소의 **Settings > Pages**로 갑니다.
 2. Source를 **Deploy from a branch**, 브랜치를 `main`, 폴더를 `/ (root)`로 정하고 저장합니다.
 3. 몇 분 뒤 `https://tjeong211.github.io/planner/` 에서 열립니다.
-4. 이 주소를 희주에게 보내고, 각자 자기 Google 계정으로 로그인하면 끝입니다.
+4. 이 주소를 Heeju에게 보내고, 각자 자기 Google 계정으로 로그인하면 끝입니다.
 
 ## 잘 안 될 때
 - "이 계정은 들어올 수 없어요"가 뜨면: 4-5단계에서 넣은 이메일이 로그인한 계정과 같은지 확인하세요.

@@ -348,7 +348,7 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
 <body>
 <div id="login" hidden><div>
   <h2>우리 플래너</h2>
-  <p>Justin과 희주만 들어올 수 있어요. Google 계정으로 로그인해 주세요.</p>
+  <p>Justin과 Heeju만 들어올 수 있어요. Google 계정으로 로그인해 주세요.</p>
   <button class="btn" id="login-btn">Google로 로그인</button>
   <p id="login-msg"></p>
 </div></div>
@@ -358,7 +358,7 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
     <div class="tools">
       <div class="me" role="group" aria-label="나는 누구">
         <button id="me-justin" data-me="justin" aria-pressed="false" aria-label="나는 Justin">J</button>
-        <button id="me-heeju" data-me="heeju" aria-pressed="false" aria-label="나는 희주">희</button>
+        <button id="me-heeju" data-me="heeju" aria-pressed="false" aria-label="나는 Heeju">H</button>
       </div>
       <button class="gear" id="open-search" aria-label="검색 (/)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       <button class="gear" id="open-set" aria-label="설정"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button>
@@ -420,7 +420,7 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
       <div id="d-list"></div>
       <form class="add" id="d-form">
         <input type="text" id="d-text" placeholder="할 일 입력" aria-label="할 일" required>
-        <select id="d-owner" aria-label="누구의 할 일"><option value="justin">Justin</option><option value="heeju">희주</option><option value="both">우리</option></select>
+        <select id="d-owner" aria-label="누구의 할 일"><option value="justin">Justin</option><option value="heeju">Heeju</option><option value="both">우리</option></select>
         <input type="date" id="d-due" aria-label="마감일">
         <button class="btn">추가</button>
       </form>
@@ -449,7 +449,7 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
     <div><label style="margin-bottom:4px">누구 일정?</label>
       <div class="seg" id="e-owner">
         <button type="button" class="justin" data-o="justin">Justin</button>
-        <button type="button" class="heeju" data-o="heeju">희주</button>
+        <button type="button" class="heeju" data-o="heeju">Heeju</button>
         <button type="button" class="both" data-o="both">우리</button>
       </div>
     </div>
@@ -522,7 +522,7 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
 <script src="wedding.js"></script>
 <script>
 {
-const NAMES={justin:'Justin',heeju:'희주',both:'우리'};
+const NAMES={justin:'Justin',heeju:'Heeju',both:'우리'};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -691,7 +691,7 @@ function renderToday(){
   $('t-tmr').innerHTML=tm.map(e=>evRow(e)).join('')||'<p class="empty">내일 일정이 없어요</p>';
 }
 function renderCal(){
-  const AV={justin:'J',heeju:'희',both:'우'};
+  const AV={justin:'J',heeju:'H',both:'우'};
   drawPick('who','l-who',['all','justin','heeju','both'].map(k=>({v:k,t:k==='all'?'전체':NAMES[k],
     ic:k==='all'?`<span class="av all" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M21.5 20a6.5 6.5 0 0 0-4-6"/></svg></span>`:`<span class="av" aria-hidden="true" style="background:var(--${k==='justin'?'j':k==='heeju'?'h':'b'})">${AV[k]}</span>`})),calF);
   if(catF!=='all'&&!SET.cats.some(c=>c.id===catF))catF='all';
@@ -894,7 +894,7 @@ function drawSet(){
   $('set-presets').innerHTML=PRESETS.map(p=>`<button type="button" data-preset="${p.id}" aria-pressed="${draft.theme.id===p.id}"><span>${[p.side,p.bg,p.band,p.acc,p.j,p.b,p.h].map(c=>`<i style="background:${c}"></i>`).join('')}</span>${esc(p.n)}</button>`).join('');
   $('set-theme').innerHTML=THEME_KEYS.map(([k,n])=>`<div class="pcol"><b>${n}</b><input type="color" data-tk="${k}" value="${hex(draft.theme[k],'#888888')}" aria-label="${n} 색"></div>`).join('');
   $('set-people').innerHTML=['justin','heeju','both'].map(k=>`<div class="pcol"><b style="color:${hex(draft.colors[k],'#888')}">${NAMES[k]}</b><input type="color" data-pc="${k}" value="${hex(draft.colors[k],'#888888')}" aria-label="${NAMES[k]} 색"></div>`).join('');
-  $('set-days').innerHTML=draft.days.map((x,i)=>`<div class="srow"><input type="text" data-dn="${i}" value="${esc(x.name)}" placeholder="이름 (예: 희주, 사귄 날)" aria-label="이름" style="min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);flex:1;min-width:0"><select data-dk="${i}" aria-label="종류"><option value="bday"${x.kind==='bday'?' selected':''}>생일</option><option value="anniv"${x.kind==='anniv'?' selected':''}>기념일</option></select><input type="date" data-dd="${i}" value="${esc(x.date)}" aria-label="날짜"><button type="button" class="x" data-ddel="${i}" aria-label="삭제">×</button></div>`).join('')||'<p class="empty">아직 없어요</p>';
+  $('set-days').innerHTML=draft.days.map((x,i)=>`<div class="srow"><input type="text" data-dn="${i}" value="${esc(x.name)}" placeholder="이름 (예: Heeju, 사귄 날)" aria-label="이름" style="min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);flex:1;min-width:0"><select data-dk="${i}" aria-label="종류"><option value="bday"${x.kind==='bday'?' selected':''}>생일</option><option value="anniv"${x.kind==='anniv'?' selected':''}>기념일</option></select><input type="date" data-dd="${i}" value="${esc(x.date)}" aria-label="날짜"><button type="button" class="x" data-ddel="${i}" aria-label="삭제">×</button></div>`).join('')||'<p class="empty">아직 없어요</p>';
   $('set-wxname').textContent='지금 위치: '+(draft.wx.name||'');$('set-unit').value=draft.wx.unit||'f';installTip();
   $('set-hol-us').checked=draft.hol.us!==false;$('set-hol-school').checked=draft.hol.school!==false;
   $('set-school').innerHTML=draft.school.map((x,i)=>`<div class="srow wrap"><input type="text" data-sn="${i}" value="${esc(x.name)}" placeholder="예: 겨울방학" aria-label="이름" style="min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);flex:1 1 100%;min-width:0"><input type="date" data-ss="${i}" value="${esc(x.start)}" aria-label="시작"><span class="empty">~</span><input type="date" data-se="${i}" value="${esc(x.end)}" aria-label="끝"><button type="button" class="x" data-sdel="${i}" aria-label="삭제">×</button></div>`).join('')||'<p class="empty">아직 없어요</p>';
