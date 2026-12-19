@@ -99,7 +99,7 @@ window.Wedding = (() => {
         <div class="dtools"><button class="ghost" data-dmove="${P.esc(id)}:-1" ${i <= 0 ? 'disabled' : ''}>↑ 앞으로</button><button class="ghost" data-dmove="${P.esc(id)}:1" ${i >= l.length - 1 ? 'disabled' : ''}>↓ 뒤로</button>
           <button class="ghost" data-dhide="${P.esc(id)}">${d.hidden ? '다시 보이기' : '숨기기'}</button></div>
       </div>
-      ${sec('후보', V.length, V.map(x => `<div class="row"><span class="grow"><b>${P.esc(x.name)}</b> <small class="empty">${x.price ? '$' + money(x.price) : ''}</small></span>${x.chosen || x.vstatus === 'chosen' ? '<span class="tag both">확정</span>' : ''}${safeLink(x.link) ? `<a href="${P.esc(safeLink(x.link))}" target="_blank" rel="noopener">링크</a>` : ''}</div>`).join(''), 'vendors')}
+      ${sec('후보', V.length, V.map(x => `<div class="row"><span class="grow"><b>${P.esc(x.name)}</b> <small class="empty">${x.price ? '$' + money(x.price) : ''}</small></span><span class="vstag vs-${vst(x)}">${VST[vst(x)]}</span>${safeLink(x.link) ? `<a href="${P.esc(safeLink(x.link))}" target="_blank" rel="noopener">링크</a>` : ''}</div>`).join(''), 'vendors')}
       ${sec('예산', B.length, B.map(x => `<div class="row"><span class="grow">${P.esc(x.item)}</span><small class="empty">예상 $${money(x.est)} · 실제 $${money(x.actual)}</small></div>`).join(''), 'budget')}
       ${sec('체크리스트', T.length, T.map(x => `<div class="row${x.done ? ' done' : ''}"><input type="checkbox" data-wtoggle="${P.esc(x.id)}" ${x.done ? 'checked' : ''} aria-label="완료"><span class="grow">${P.esc(x.text)}</span>${x.due ? `<small class="empty">${P.esc(P.label(x.due))}</small>` : ''}</div>`).join(''), 'check')}
       ${sec('준비 항목', I.length, I.map(x => `<div class="row"><span class="grow">${P.esc(x.text)}${x.note ? ` <small class="empty">· ${P.esc(x.note)}</small>` : ''}</span><small class="empty">${IST[x.status || 'todo']}</small></div>`).join(''), 'items')}
@@ -195,23 +195,127 @@ window.Wedding = (() => {
       <p class="empty">계약금·잔금 날짜를 넣으면 캘린더와 오늘 탭에 💸로 보여요. 통화는 달러($)예요.</p></div>`;
   }
 
-  function vendors() {
-    const l = P.S.wvendors.filter(x => passF(x, 'wvendors'));
-    const groups = FIELDS.map(f => [f, l.filter(x => x.field === f)]).filter(([, g]) => g.length);
-    return `<div class="card" style="margin-bottom:14px"><h3>후보 추가</h3><form class="add" data-wform="wvendors">
-      <select name="field" aria-label="분야">${FIELDS.map(f => `<option>${f}</option>`).join('')}</select>
-      <input type="text" name="name" placeholder="업체·장소 이름" aria-label="이름" required>
-      <input type="number" name="price" placeholder="가격" aria-label="가격" min="0">
-      <select name="rating" aria-label="별점"><option value="">별점</option>${[5, 4, 3, 2, 1].map(n => `<option value="${n}">${'★'.repeat(n)}</option>`).join('')}</select>
-      <input type="url" name="link" placeholder="링크 https://" aria-label="링크">
-      <input type="text" name="note" placeholder="장점·단점 메모" aria-label="메모">${decField()}<button class="btn">추가</button></form></div>`
-      + (groups.map(([f, g]) => `<h3 class="wfield">${P.esc(f)} <small class="empty">후보 ${g.length}곳</small></h3><div class="wcards">
-        ${g.map(x => `<div class="wcard${x.chosen ? ' chosen' : ''}"><div class="wtop"><b>${P.esc(x.name)}</b>${x.chosen ? '<span class="tag both">선택</span>' : ''}</div>
-          <div>${x.price ? '$' + money(x.price) : '가격 미정'} · <span class="stars">${'★'.repeat(+x.rating || 0)}<span>${'★'.repeat(5 - (+x.rating || 0))}</span></span></div>
-          ${x.note ? `<p>${P.esc(x.note)}</p>` : ''}${safeLink(x.link) ? `<a href="${P.esc(safeLink(x.link))}" target="_blank" rel="noopener">링크 열기</a>` : ''}
-          ${decPick('wvendors', x)}<div class="acts"><button class="ghost" data-wchosen="${P.esc(x.id)}">${x.chosen ? '선택 취소' : '이걸로 선택'}</button><button class="x" data-wdel="wvendors:${P.esc(x.id)}" aria-label="삭제">×</button></div></div>`).join('')}</div>`).join('')
-        || '<p class="empty">장소, 사진 작가 등 알아본 곳을 추가하면 분야별로 나란히 비교할 수 있어요.</p>');
+  /* ---- 후보 비교 ----
+     wvendors/{id}: { name, link, photo, price(견적), vals{기준id:값}, pros, cons, note, rates{justin,heeju}, vstatus, meetDate, dec }
+     예전 후보: rating(별점 1개) → 올린 사람 별점으로, chosen:true → 확정, field → 결정 항목 짐작 */
+  const VST = { look: '알아보는 중', contacted: '연락함', meet: '방문·상담 예정', out: '탈락', chosen: '확정' };
+  const CRIT_DEF = {
+    venue: [['수용 인원', 'high', 1], ['위치/거리'], ['가능한 날짜'], ['포함 사항'], ['주차'], ['실내/야외']],
+    photo: [['촬영 시간(시간)', 'high', 1], ['보정 장수', 'high', 1], ['전달 기간(주)', 'low', 1], ['스타일']],
+    food: [['1인당 가격', 'low', 1], ['최소 인원', 'low', 1], ['메뉴'], ['시식 가능']],
+    flowers: [['포함 범위'], ['스타일'], ['설치·철거']],
+    attire: [['사이즈'], ['배송 기간(일)', 'low', 1], ['반품·수선'], ['스타일']],
+    ring: [['소재'], ['제작 기간(주)', 'low', 1], ['사이즈 조절']],
+    music: [['구성(인원/악기)'], ['연주 시간(시간)', 'high', 1]],
+    invite: [['종류(모바일/종이)'], ['수량', 'high', 1], ['제작 기간(일)', 'low', 1]],
+    hair: [['포함(신랑/혼주)'], ['리허설'], ['출장 가능']]
+  };
+  const critsOf = d => d ? (d.criteria || (CRIT_DEF[(d.id || '').replace(/^d-/, '')] || []).map(([name, better = '', num = 0], i) => ({ id: 'c' + i, name, better, num: !!num }))) : [];
+  const vst = x => x.vstatus || (x.chosen ? 'chosen' : 'look');
+  const rates = x => x.rates || (x.rating ? { [x.by === 'heeju' ? 'heeju' : 'justin']: +x.rating } : {});
+  const avg = x => { const v = Object.values(rates(x)).filter(n => n > 0); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; };
+  const num = v => { const m = String(v ?? '').replace(/,/g, '').match(/-?\d+(\.\d+)?/); return m ? +m[0] : NaN; };
+  const safeImg = u => /^https:\/\//i.test(u || '') ? u : '';
+  let showOut = false, vview = 'table', critEdit = false;
+
+  const stars = (x, who) => {
+    const n = rates(x)[who] || 0, mine = who === P.me();
+    return `<span class="vrate ${who}"><small>${P.NAMES[who]}</small>${[1, 2, 3, 4, 5].map(i => mine
+      ? `<button type="button" class="st${i <= n ? ' on' : ''}" data-vrate="${P.esc(x.id)}:${i}" aria-label="${i}점">★</button>`
+      : `<i class="st${i <= n ? ' on' : ''}">★</i>`).join('')}</span>`;
+  };
+
+  function vcard(x, d) {
+    const st = vst(x), img = safeImg(x.photo), cr = critsOf(d), a = avg(x);
+    return `<div class="wcard vcard vs-${st}">
+      ${img ? `<img class="vimg" src="${P.esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}
+      <div class="wtop"><b>${P.esc(x.name)}</b>${window.Social ? `<button type="button" class="cbtn" data-thread="wvendors/${P.esc(x.id)}" aria-label="댓글·반응">${Social.badge('wvendors/' + x.id) || '<span class="cbadge none">💬</span>'}</button>` : ''}</div>
+      <div class="vline"><select class="vst" data-vset="${P.esc(x.id)}:vstatus" aria-label="상태">${Object.entries(VST).filter(([k]) => k !== 'chosen' || st === 'chosen').map(([k, n]) => `<option value="${k}" ${st === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
+        <label class="vprice">$<input type="number" min="0" step="0.01" data-vset="${P.esc(x.id)}:price" value="${P.esc(x.price || '')}" placeholder="견적" aria-label="견적 금액"></label></div>
+      ${st === 'meet' || x.meetDate ? `<label class="vmeet">🗓️ 상담일<input type="date" data-vset="${P.esc(x.id)}:meetDate" value="${P.esc(x.meetDate || '')}"></label>` : ''}
+      <div class="vrates">${stars(x, 'justin')}${stars(x, 'heeju')}<small class="vavg">${a ? '평균 ★' + a.toFixed(1) : '별점 없음'}</small></div>
+      ${cr.length ? `<div class="vcrit">${cr.map(c => `<label><small>${P.esc(c.name)}</small><input data-vval="${P.esc(x.id)}:${P.esc(c.id)}" value="${P.esc((x.vals || {})[c.id] || '')}" ${c.num ? 'inputmode="decimal"' : ''}></label>`).join('')}</div>` : ''}
+      <label class="vpc"><small>장점</small><input data-vset="${P.esc(x.id)}:pros" value="${P.esc(x.pros || '')}" placeholder="좋은 점"></label>
+      <label class="vpc"><small>단점</small><input data-vset="${P.esc(x.id)}:cons" value="${P.esc(x.cons || '')}" placeholder="아쉬운 점"></label>
+      ${x.note ? `<p>${P.esc(x.note)}</p>` : ''}
+      <details class="vmore"><summary>링크 · 사진 · 결정 항목</summary>
+        <label><small>링크</small><input type="url" data-vset="${P.esc(x.id)}:link" value="${P.esc(x.link || '')}" placeholder="https://"></label>
+        <label><small>사진 URL</small><input type="url" data-vset="${P.esc(x.id)}:photo" value="${P.esc(x.photo || '')}" placeholder="https://...jpg"></label>
+        ${decPick('wvendors', x)}</details>
+      ${safeLink(x.link) ? `<a href="${P.esc(safeLink(x.link))}" target="_blank" rel="noopener">링크 열기</a>` : ''}
+      <div class="acts">${st === 'chosen' ? `<button class="ghost" data-vunchoose="${P.esc(x.id)}">확정 취소</button>` : `<button class="btn" data-vchoose="${P.esc(x.id)}">이걸로 확정</button>`}
+        <button class="x" data-wdel="wvendors:${P.esc(x.id)}" aria-label="삭제">×</button></div></div>`;
   }
+
+  // 같은 결정 항목 후보들을 나란히: 기준별 가장 좋은 값 강조
+  function vtable(l, d) {
+    const cr = critsOf(d), live = l.filter(x => vst(x) !== 'out');
+    const bestOf = (get, better) => { if (!better) return null; const v = live.map(get).filter(n => !isNaN(n)); if (v.length < 2) return null; return better === 'low' ? Math.min(...v) : Math.max(...v); };
+    const row = (label, cell, get, better) => { const b = bestOf(get || (() => NaN), better);
+      return `<tr><th scope="row">${label}${better ? `<small>${better === 'low' ? '↓ 낮을수록' : '↑ 높을수록'}</small>` : ''}</th>${l.map(x => { const v = get ? get(x) : NaN;
+        return `<td class="${b != null && v === b && vst(x) !== 'out' ? 'best' : ''}">${cell(x)}</td>`; }).join('')}</tr>`; };
+    return `<div class="vtwrap"><table class="vtable"><thead><tr><th></th>${l.map(x => `<th class="vs-${vst(x)}">${safeImg(x.photo) ? `<img src="${P.esc(safeImg(x.photo))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}<b>${P.esc(x.name)}</b></th>`).join('')}</tr></thead><tbody>
+      ${row('상태', x => `<span class="vstag vs-${vst(x)}">${VST[vst(x)]}</span>`)}
+      ${row('견적', x => x.price ? '$' + money(x.price) : '<span class="empty">-</span>', x => num(x.price), 'low')}
+      ${row('평균 별점', x => avg(x) ? '★ ' + avg(x).toFixed(1) : '-', x => avg(x) || NaN, 'high')}
+      ${row('Justin', x => '★'.repeat(rates(x).justin || 0) || '-')}
+      ${row('Heeju', x => '★'.repeat(rates(x).heeju || 0) || '-')}
+      ${cr.map(c => row(P.esc(c.name), x => P.esc((x.vals || {})[c.id] || '') || '<span class="empty">-</span>', c.num || c.better ? x => num((x.vals || {})[c.id]) : null, c.better)).join('')}
+      ${row('장점', x => P.esc(x.pros || '') || '-')}
+      ${row('단점', x => P.esc(x.cons || '') || '-')}
+      ${row('상담일', x => x.meetDate ? P.esc(P.label(x.meetDate)) : '-')}
+      ${row('링크', x => safeLink(x.link) ? `<a href="${P.esc(safeLink(x.link))}" target="_blank" rel="noopener">열기</a>` : '-')}
+      ${row('', x => vst(x) === 'chosen' ? '<span class="vstag vs-chosen">확정</span>' : `<button class="btn sm" data-vchoose="${P.esc(x.id)}">확정</button>`)}
+    </tbody></table></div><p class="empty">초록색 칸이 그 기준에서 가장 좋은 값이에요(탈락 후보 제외). 값은 카드 보기에서 고칠 수 있어요.</p>`;
+  }
+
+  function critEditor(d) {
+    const cr = critsOf(d);
+    return `<div class="card critbox"><h3>비교 기준 · ${P.esc(d.name)}</h3>
+      ${cr.map(c => `<div class="srow"><input data-cset="${P.esc(d.id)}:${P.esc(c.id)}:name" value="${P.esc(c.name)}" aria-label="기준 이름">
+        <select data-cset="${P.esc(d.id)}:${P.esc(c.id)}:better" aria-label="좋은 쪽"><option value="" ${!c.better ? 'selected' : ''}>비교 안 함</option><option value="low" ${c.better === 'low' ? 'selected' : ''}>낮을수록 좋음</option><option value="high" ${c.better === 'high' ? 'selected' : ''}>높을수록 좋음</option></select>
+        <button class="x" data-cdelc="${P.esc(d.id)}:${P.esc(c.id)}" aria-label="기준 삭제">×</button></div>`).join('') || '<p class="empty">기준이 없어요</p>'}
+      <form class="add" data-cadd="${P.esc(d.id)}"><input name="name" placeholder="기준 추가 (예: 주차)" required><button class="btn">추가</button></form></div>`;
+  }
+  const saveCrit = (d, cr) => P.save('wdecisions', { ...d, criteria: cr });
+
+  function vendors() {
+    const all = P.S.wvendors.filter(x => passF(x, 'wvendors')), d = P.S.wdecisions.find(x => x.id === decF);
+    const l = all.filter(x => showOut || vst(x) !== 'out').sort((a, b) => (vst(b) === 'chosen') - (vst(a) === 'chosen') || avg(b) - avg(a));
+    const outN = all.length - all.filter(x => vst(x) !== 'out').length;
+    const tools = `<div class="vtools">${d ? `<div class="seg mini"><button type="button" data-vview="table" aria-pressed="${vview === 'table'}">표로 비교</button><button type="button" data-vview="cards" aria-pressed="${vview === 'cards'}">카드</button></div>
+        <button class="ghost" data-critedit aria-pressed="${critEdit}">비교 기준 편집</button>` : '<small class="empty">위에서 결정 항목을 고르면 후보를 표로 나란히 비교할 수 있어요.</small>'}
+      ${outN ? `<label class="ck"><input type="checkbox" data-vshowout ${showOut ? 'checked' : ''}> 탈락 ${outN}개 보기</label>` : ''}</div>`;
+    const add = `<div class="card" style="margin-bottom:14px"><h3>후보 추가</h3><form class="add" data-wform="wvendors">
+      <input type="text" name="name" placeholder="업체·장소 이름" aria-label="이름" required>
+      <input type="number" name="price" placeholder="견적 금액 $" aria-label="견적 금액" min="0" step="0.01">
+      <input type="url" name="link" placeholder="링크 https://" aria-label="링크">
+      <input type="url" name="photo" placeholder="사진 URL (선택)" aria-label="사진 URL">${decField()}<button class="btn">추가</button></form></div>`;
+    let body;
+    if (d) body = (critEdit ? critEditor(d) : '') + (l.length ? (vview === 'table' ? vtable(l, d) : `<div class="wcards">${l.map(x => vcard(x, d)).join('')}</div>`) : '<p class="empty">이 결정 항목의 후보가 아직 없어요.</p>');
+    else {
+      const groups = [...decs().map(dd => [dd, l.filter(x => decOf(x, 'wvendors') === dd.id)]), [null, l.filter(x => !decName(decOf(x, 'wvendors')))]].filter(([, g]) => g.length);
+      body = groups.map(([dd, g]) => `<h3 class="wfield">${dd ? P.esc(dd.name) : '미분류'} <small class="empty">후보 ${g.length}곳</small>${dd ? `<button class="linkb" data-vcompare="${P.esc(dd.id)}">나란히 비교 →</button>` : ''}</h3>
+        <div class="wcards">${g.map(x => vcard(x, dd)).join('')}</div>`).join('') || '<p class="empty">장소, 사진 작가 등 알아본 곳을 추가하면 결정 항목별로 나란히 비교할 수 있어요.</p>';
+    }
+    return add + tools + body;
+  }
+
+  // 확정: 결정 항목 확정 → 다른 후보 탈락할지 묻기 → 예산 항목 만들기(견적 금액)
+  function choose(x) {
+    const did = decOf(x, 'wvendors'), d = P.S.wdecisions.find(y => y.id === did);
+    P.save('wvendors', { ...x, vstatus: 'chosen', chosen: true });
+    if (d) P.save('wdecisions', { ...d, status: 'done', memo: d.memo || x.name });
+    const others = P.S.wvendors.filter(y => y.id !== x.id && did && decOf(y, 'wvendors') === did && !['out', 'chosen'].includes(vst(y)));
+    if (others.length && confirm(`같은 결정 항목의 다른 후보 ${others.length}개(${others.map(y => y.name).join(', ')})를 탈락으로 바꿀까요?`))
+      others.forEach(y => P.save('wvendors', { ...y, vstatus: 'out', chosen: false }));
+    const bid = 'vb-' + x.id;
+    if (!P.S.wbudget.some(y => y.id === bid))
+      P.save('wbudget', { id: bid, item: (d ? d.name + ' · ' : '') + x.name, dec: did || '', vendor: x.id, quote: x.price || '', by: P.me(), at: Date.now() });
+    P.status?.(`"${x.name}" 확정! 예산 탭에 항목을 만들었어요.`);
+  }
+  // 캘린더용: 상담 예정일 (탈락 제외)
+  const meets = () => (P ? P.S.wvendors : []).filter(x => x.meetDate && vst(x) !== 'out');
 
   function guests() {
     const l = P.S.wguests, c = k => l.filter(x => x.status === k).length;
@@ -269,11 +373,28 @@ window.Wedding = (() => {
         return;
       }
       if (b('data-wdel')) { const [col, id] = b('data-wdel').dataset.wdel.split(':'); return P.remove(col, id); }
-      if (b('data-wchosen')) { const x = P.S.wvendors.find(y => y.id === b('data-wchosen').dataset.wchosen); if (x) P.save('wvendors', { ...x, chosen: !x.chosen }); }
+      if (b('data-vchoose')) { const x = P.S.wvendors.find(y => y.id === b('data-vchoose').dataset.vchoose); if (x) choose(x); return; }
+      if (b('data-vunchoose')) { const x = P.S.wvendors.find(y => y.id === b('data-vunchoose').dataset.vunchoose); if (!x) return;
+        P.save('wvendors', { ...x, vstatus: 'look', chosen: false }); const d = P.S.wdecisions.find(y => y.id === decOf(x, 'wvendors'));
+        if (d && d.status === 'done') P.save('wdecisions', { ...d, status: 'compare' }); return; }
+      if (b('data-vrate')) { const [id, n] = b('data-vrate').dataset.vrate.split(':'), x = P.S.wvendors.find(y => y.id === id); if (!x) return;
+        const rs = { ...rates(x) }; rs[P.me()] = rs[P.me()] === +n ? 0 : +n; return P.save('wvendors', { ...x, rates: rs }); }
+      if (b('data-vview')) { vview = b('data-vview').dataset.vview; return render(P); }
+      if (b('data-critedit')) { critEdit = !critEdit; return render(P); }
+      if (b('data-vcompare')) { decF = b('data-vcompare').dataset.vcompare; vview = 'table'; return render(P); }
+      if (b('data-cdelc')) { const [did, cid] = b('data-cdelc').dataset.cdelc.split(':'), d = P.S.wdecisions.find(y => y.id === did); if (d) saveCrit(d, critsOf(d).filter(c => c.id !== cid)); return; }
     });
     root.addEventListener('change', ev => {
       const t = ev.target;
       if (t.matches('[data-decf]')) { decF = t.value; return render(P); }
+      if (t.matches('[data-vshowout]')) { showOut = t.checked; return render(P); }
+      if (t.dataset.vset) { const [id, k] = t.dataset.vset.split(':'), x = P.S.wvendors.find(y => y.id === id); if (!x) return;
+        const v = t.value.trim(), patch = { [k]: v };
+        if (k === 'vstatus') patch.chosen = v === 'chosen';
+        return P.save('wvendors', { ...x, ...patch }); }
+      if (t.dataset.vval) { const [id, cid] = t.dataset.vval.split(':'), x = P.S.wvendors.find(y => y.id === id); if (x) P.save('wvendors', { ...x, vals: { ...(x.vals || {}), [cid]: t.value.trim() } }); return; }
+      if (t.dataset.cset) { const [did, cid, k] = t.dataset.cset.split(':'), d = P.S.wdecisions.find(y => y.id === did); if (!d) return;
+        saveCrit(d, critsOf(d).map(c => c.id === cid ? { ...c, [k]: k === 'name' ? (t.value.trim() || c.name) : t.value, ...(k === 'better' && t.value ? { num: true } : {}) } : c)); return; }
       if (t.dataset.wdec) { const [col, id] = t.dataset.wdec.split(':'), x = P.S[col].find(y => y.id === id); if (x) P.save(col, { ...x, dec: t.value }); return; }
       if (t.dataset.dset) { const [id, k] = t.dataset.dset.split(':'), d = P.S.wdecisions.find(x => x.id === id); if (d) P.save('wdecisions', { ...d, [k]: k === 'name' ? (t.value.trim() || d.name) : t.value.trim() }); return; }
       if (t.id === 'w-date') { P.saveSettings({ weddingDate: t.value }); return recalc(t.value); }
@@ -286,12 +407,15 @@ window.Wedding = (() => {
       if (t.dataset.wstatus) { const x = P.S.wguests.find(y => y.id === t.dataset.wstatus); if (x) P.save('wguests', { ...x, status: t.value }); }
     });
     root.addEventListener('submit', ev => {
+      const ca = ev.target.closest('[data-cadd]');
+      if (ca) { ev.preventDefault(); const d = P.S.wdecisions.find(y => y.id === ca.dataset.cadd), name = ca.name.value.trim(); if (d && name) saveCrit(d, [...critsOf(d), { id: 'c' + Date.now().toString(36), name, better: '', num: false }]); return; }
       const f = ev.target.closest('[data-wform]'); if (!f) return;
       ev.preventDefault();
       const item = { id: P.uid(), by: P.me(), at: Date.now() };
       new FormData(f).forEach((v, k) => item[k] = String(v).trim());
       if (f.dataset.wform === 'wtasks') { item.done = false; item.dueManual = !!item.due; if (!item.due) item.due = autoDue(item.period, P.SET.weddingDate); }
       if (f.dataset.wform === 'witems') { item.status = 'todo'; item.owner = 'both'; }
+      if (f.dataset.wform === 'wvendors') Object.assign(item, { vstatus: 'look', rates: {}, vals: {} });
       if (f.dataset.wform === 'wdecisions') Object.assign(item, { status: 'todo', owner: 'both', due: '', memo: '', hidden: false, order: P.S.wdecisions.length });
       P.save(f.dataset.wform, item);
     });
@@ -300,5 +424,5 @@ window.Wedding = (() => {
   const go = k => { if (k.startsWith('dec:')) { decOpen = k.slice(4); return; } decOpen = ''; if (SUBS.some(s => s[0] === k)) sub = k; };
   // 캘린더용: 결정 기한 (확정·숨김 제외)
   const decDues = () => (P ? P.S.wdecisions : []).filter(d => d.due && d.status !== 'done' && !d.hidden);
-  return { cols, render, go, decDues };
+  return { cols, render, go, decDues, meets };
 })();

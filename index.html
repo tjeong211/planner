@@ -392,6 +392,7 @@ form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);bord
 .dst{font-size:12px;font-weight:700;color:var(--s);background:color-mix(in srgb,var(--s) 12%,var(--card));border-radius:999px;padding:1px 8px;justify-self:start}
 .dmemo{color:var(--ink);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dmeta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--mute)}.dmeta .late{color:var(--h);font-weight:700}
+@media(max-width:600px){.dgrid{grid-auto-flow:column;grid-auto-columns:148px;grid-template-columns:none;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}.dcard{min-height:104px;scroll-snap-align:start}}
 .dnew{border-style:dashed;border-top-width:1.5px;border-color:var(--line);cursor:default;align-content:center}
 .dnew input{min-height:40px;border:0;border-bottom:1px solid var(--line);background:transparent;font-size:15px;color:var(--ink)}.dnew .btn{min-height:36px}
 .decf{display:flex;align-items:end;gap:8px;margin-bottom:12px;flex-wrap:wrap}.decf label{display:flex;align-items:center;gap:8px;font-size:14px}
@@ -432,7 +433,35 @@ form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);bord
 .wfield{font-size:18px;margin:18px 0 8px}
 .wcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .wcard{background:var(--card);border-radius:18px;padding:14px;display:grid;gap:6px;border:2px solid transparent}
-.wcard.chosen{border-color:var(--b)}
+.wcard.chosen,.wcard.vs-chosen{border-color:var(--b)}
+.vcard.vs-out{opacity:.55}
+.vimg{width:100%;height:140px;object-fit:cover;border-radius:12px;background:var(--bg)}
+.vline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.vst,.vprice input,.vmeet input,.vcrit input,.vpc input,.vmore input{min-height:36px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--bg);color:var(--ink);font-size:14px}
+.vprice{display:flex;align-items:center;gap:4px;font-weight:700}.vprice input{width:110px}
+.vmeet{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.vrates{display:grid;gap:2px}.vrate{display:flex;align-items:center;gap:1px}.vrate small{width:3.6em;font-size:12px;color:var(--mute)}
+.vrate .st{font-size:20px;color:var(--line);background:none;border:0;padding:0 2px;min-width:30px;min-height:32px;font-style:normal;display:inline-grid;place-items:center}
+.vrate button.st{cursor:pointer}.vrate .st.on{color:#d99a00}.vrate.justin .st.on{color:var(--j)}.vrate.heeju .st.on{color:var(--h)}
+.vavg{font-size:13px;font-weight:700;color:#a87700}
+.vcrit{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}
+.vcrit label,.vpc,.vmore label{display:grid;gap:2px}.vcrit small,.vpc small,.vmore small{font-size:12px;color:var(--mute)}
+.vmore summary{font-size:13px;color:var(--mute);cursor:pointer;min-height:32px;display:flex;align-items:center}.vmore[open]{display:grid;gap:6px}
+.vtools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.seg.mini button{min-height:36px;flex:0 0 auto;padding:0 12px;--c:var(--acc)}
+.vstag{font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.vstag.vs-chosen{color:var(--b);border-color:var(--b)}.vstag.vs-out{text-decoration:line-through}.vstag.vs-meet{color:#6b7fd7;border-color:#6b7fd7}.vstag.vs-contacted{color:#a87700;border-color:#e3c06a}
+.vtwrap{overflow-x:auto;border-radius:16px;background:var(--card);-webkit-overflow-scrolling:touch}
+.vtable{border-collapse:separate;border-spacing:0;min-width:100%;font-size:14px}
+.vtable th,.vtable td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;min-width:140px;max-width:220px}
+.vtable thead th{font-size:15px;vertical-align:bottom}.vtable thead img{display:block;width:100%;height:80px;object-fit:cover;border-radius:10px;margin-bottom:6px}
+.vtable th[scope=row],.vtable thead th:first-child{position:sticky;left:0;background:var(--card);z-index:1;min-width:96px;max-width:110px;font-weight:600;color:var(--mute);box-shadow:1px 0 0 var(--line)}
+.vtable th[scope=row] small{display:block;font-size:11px;font-weight:400}
+.vtable td.best{background:color-mix(in srgb,var(--b) 16%,var(--card));font-weight:700;color:var(--ink)}
+.vtable thead th.vs-out{opacity:.5}
+.btn.sm{min-height:36px;padding:0 12px}
+.critbox .srow{display:flex;gap:8px;align-items:center;margin-bottom:6px}.critbox input,.critbox select{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink)}.critbox input{flex:1;min-width:0}
+.wfield .linkb{margin-left:8px}
 .wcard p{font-size:14px}.wcard a{color:var(--j);font-size:14px}
 .wtop{display:flex;justify-content:space-between;gap:8px}
 .stars{color:#d99a00}.stars span{color:var(--line)}
@@ -766,6 +795,7 @@ const byTime=(a,b)=>(a.date+(a.span?'0':'1')+stKey(a)).localeCompare(b.date+(b.s
 const usd=n=>'$'+(Number(n)||0).toLocaleString('en-US');
 const wEvents=()=>{const o=[];
   (S.wtasks||[]).forEach(x=>{if(x.due&&!x.done)o.push({id:x.id,title:'💍 '+x.text,date:x.due,owner:x.owner||'both',cat:'wedding',wtask:true,wkind:'task',wgo:'check'})});
+  (W?.meets()||[]).forEach(x=>o.push({id:x.id+':meet',title:'🗓️ 상담: '+x.name,date:x.meetDate,owner:'both',cat:'wedding',wtask:true,wkind:'meet',wgo:'vendors'}));
   (W?.decDues()||[]).forEach(d=>o.push({id:d.id+':due',title:'🔖 '+d.name+' 결정 기한',date:d.due,owner:d.owner||'both',cat:'wedding',wtask:true,wkind:'dec',wgo:'dec:'+d.id}));
   if(SET.weddingDate)o.push({id:'wday',title:'💒 결혼식',date:SET.weddingDate,owner:'both',cat:'wedding',wtask:true,wkind:'day',wgo:'check'});
   (S.wbudget||[]).forEach(x=>[['dep','계약금'],['bal','잔금']].forEach(([k,n])=>{const d=x[k+'Date'];
@@ -963,7 +993,11 @@ function claimMe(p){saveSettings({accounts:{...(SET.accounts||{}),[myEmail]:p}})
 // 다시 그릴 때 쓰던 댓글이 지워지지 않게 보존
 function keepDrafts(fn){
   const kept=[...document.querySelectorAll('.cform textarea')].map(t=>[t.form.dataset.cnew?'n:'+t.form.dataset.cnew:'u:'+t.form.dataset.cupd,t.value,t===document.activeElement,t.selectionStart]);
+  // 입력 중이던 칸(메모·금액 등)도 다시 그린 뒤 값과 커서를 되살림
+  const ae=document.activeElement,ak=ae&&ae.matches?.('input:not([type=checkbox]):not([type=date]),textarea')&&!ae.closest('.cform')?[...ae.attributes].find(x=>x.name.startsWith('data-')):null;
+  const av=ak&&ae.value,ap=ak&&ae.selectionStart;
   fn();
+  if(ak){const n=document.querySelector(`[${ak.name}="${CSS.escape(ak.value)}"]`);if(n&&n!==ae){n.value=av;n.focus();try{n.setSelectionRange(ap,ap)}catch{}}}
   kept.forEach(([k,v,f,pos])=>{const [m,key]=[k[0],k.slice(2)],t=[...document.querySelectorAll('.cform')].find(x=>(m==='n'?x.dataset.cnew:x.dataset.cupd)===key)?.querySelector('textarea');
     if(!t)return;if(m==='n'||v!==t.defaultValue)t.value=v;if(f){t.focus();try{t.setSelectionRange(pos,pos)}catch{}}});
 }
@@ -975,7 +1009,7 @@ function render0(){
   W?.render(P);
 }
 var localMode=false,setLoaded=false;const loadedCols=new Set();
-const P={S,ready:()=>db?setLoaded&&loadedCols.size===COLS.length:localMode,save:(c,i)=>save(c,i),remove:(c,i)=>remove(c,i),esc,uid,ymd,parse,label,NAMES,get SET(){return SET},saveSettings,me:()=>me,email:()=>myEmail,render:()=>render()};
+const P={S,ready:()=>db?setLoaded&&loadedCols.size===COLS.length:localMode,save:(c,i)=>save(c,i),remove:(c,i)=>remove(c,i),esc,uid,ymd,parse,label,NAMES,get SET(){return SET},saveSettings,status,me:()=>me,email:()=>myEmail,render:()=>render()};
 SO?.init(P);
 
 /* ---- routing ---- */
