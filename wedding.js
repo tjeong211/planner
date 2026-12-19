@@ -1,10 +1,24 @@
-/* 결혼 탭: 체크리스트 · 예산 · 후보 비교 · 하객 · 자료
+/* 결혼 탭: 준비 항목 · 체크리스트 · 후보 비교 · 예산 · 하객 · 자료
    index.html 의 공용 도구(window.P)를 사용한다. */
 window.Wedding = (() => {
-  const cols = ['wtasks', 'wbudget', 'wvendors', 'wguests', 'wnotes'];
-  const SUBS = [['check', '체크리스트'], ['budget', '예산'], ['vendors', '후보 비교'], ['guests', '하객'], ['notes', '자료']];
+  const cols = ['witems', 'wtasks', 'wbudget', 'wvendors', 'wguests', 'wnotes'];
+  const SUBS = [['items', '준비 항목'], ['check', '체크리스트'], ['vendors', '후보 비교'], ['budget', '예산'], ['guests', '하객'], ['notes', '자료']];
+  const PARTS = [['ceremony', '결혼식', '본식에 필요한 것'], ['reception', '피로연', '파티 · 식사 · 진행'], ['shoot', '스냅 · 웨딩촬영', '사진 · 비디오']];
+  const IST = { todo: '미정', look: '알아보는 중', done: '결정' };
+  const SEED_ITEMS = {};
+  const SEED_VENDORS = [];
+  function seed() {
+    P.saveSettings({ wSeed: 1 });
+    const has = new Set([...P.S.witems, ...P.S.wvendors].map(x => x.id));
+    Object.entries(SEED_ITEMS).forEach(([part, l]) => l.forEach(([text, q = '', note = ''], i) => {
+      const id = `hj-${part}-${i}`; if (!has.has(id)) P.save('witems', { id, part, text, q, note, status: 'todo', owner: 'both', order: i, by: 'heeju', at: Date.now() });
+    }));
+    SEED_VENDORS.forEach(([field, name, price, note, link], i) => {
+      const id = 'hj-v' + i; if (!has.has(id)) P.save('wvendors', { id, field, name, price: String(price), note, link, rating: '', by: 'heeju', at: Date.now() });
+    });
+  }
   const PERIODS = ['12개월 전', '9개월 전', '6개월 전', '3개월 전', '1개월 전', '1주 전', '당일 · 이후'];
-  const FIELDS = ['장소', '사진·영상', '드레스·정장', '꽃·데코', '음식·케이크', '헤어·메이크업', '반지', '청첩장', '음악', '기타'];
+  const FIELDS = ['장소', '사진·영상', '드레스', '베일', '드레스·정장', '꽃·데코', '음식·케이크', '헤어·메이크업', '반지', '청첩장', '음악', '기타'];
   const STATUS = { wait: '미정', yes: '참석', no: '불참' };
   // 스몰웨딩 예시 체크리스트 (지역/절차가 정해지면 고칠 예정)
   const TEMPLATE = {
@@ -16,7 +30,7 @@ window.Wedding = (() => {
     '1주 전': ['업체별 최종 확인 연락', '당일 준비물 챙기기'],
     '당일 · 이후': ['감사 인사 보내기', '사진 받기']
   };
-  let sub = 'check', P, root, bound = false;
+  let sub = 'items', P, root, bound = false;
 
   const money = n => (Number(n) || 0).toLocaleString('ko-KR');
   const safeLink = u => /^https:\/\//i.test(u || '') ? u : '';
@@ -34,6 +48,25 @@ window.Wedding = (() => {
         <div class="grow"><b>${pct}%</b><small>체크리스트 ${done} / ${t.length} 완료</small><span class="bar"><i style="width:${pct}%"></i></span></div>
       </div>
       <div class="filters wsub" role="tablist">${SUBS.map(([k, n]) => `<button role="tab" data-wsub="${k}" aria-pressed="${sub === k}">${n}</button>`).join('')}</div>`;
+  }
+
+  function items() {
+    const l = P.S.witems, ord = (a, b) => (a.order ?? 99) - (b.order ?? 99) || (a.at || 0) - (b.at || 0);
+    const c = k => l.filter(x => (x.status || 'todo') === k).length, qs = l.filter(x => x.q && x.status !== 'done');
+    return `<div class="wnums"><div><small>전체 항목</small><b>${l.length}개</b></div><div><small>결정</small><b>${c('done')}개</b></div>
+      <div><small>알아보는 중</small><b>${c('look')}개</b></div><div><small>미정</small><b>${c('todo')}개</b></div></div>`
+      + (qs.length ? `<div class="card wq"><h3>같이 정해야 할 것 <small class="empty">${qs.length}</small></h3>
+        ${qs.map(x => `<div class="row"><span class="wpart">${P.esc((PARTS.find(p => p[0] === x.part) || [, ''])[1])}</span><span class="grow"><b>${P.esc(x.text)}</b> · ${P.esc(x.q)}</span></div>`).join('')}</div>` : '')
+      + `<div class="wparts">${PARTS.map(([k, n, d]) => { const g = l.filter(x => x.part === k).sort(ord), dn = g.filter(x => x.status === 'done').length;
+        return `<div class="card wgroup"><h3>${n} <small class="empty">${d} · ${dn}/${g.length} 결정</small></h3>
+        ${g.map(x => `<div class="witem st-${P.esc(x.status || 'todo')}"><div class="wline">
+            <select class="wst" data-wist="${P.esc(x.id)}" aria-label="상태">${Object.entries(IST).map(([v, t]) => `<option value="${v}" ${(x.status || 'todo') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+            <span class="grow wtx">${P.esc(x.text)}</span>
+            <button class="x" data-wdel="witems:${P.esc(x.id)}" aria-label="삭제">×</button></div>
+          ${x.q ? `<p class="wqq">? ${P.esc(x.q)}</p>` : ''}
+          <input class="wmemo" data-wimemo="${P.esc(x.id)}" value="${P.esc(x.note || '')}" placeholder="메모 · 결정한 내용" aria-label="${P.esc(x.text)} 메모"></div>`).join('') || '<p class="empty">아직 항목이 없어요</p>'}
+        <form class="add" data-wform="witems"><input type="hidden" name="part" value="${k}"><input type="text" name="text" placeholder="${n} 항목 추가" aria-label="${n} 항목" required>
+          <input type="text" name="q" placeholder="고민 중인 질문 (선택)" aria-label="질문"><button class="btn">추가</button></form></div>`; }).join('')}</div>`;
   }
 
   function check() {
@@ -107,7 +140,8 @@ window.Wedding = (() => {
 
   function render(p) {
     P = p; root = document.getElementById('w-root'); if (!root) return;
-    root.innerHTML = head() + ({ check, budget, vendors, guests, notes }[sub])();
+    if (P.ready?.() && !P.SET.wSeed) seed();
+    root.innerHTML = head() + ({ items, check, budget, vendors, guests, notes }[sub])();
     if (!bound) bind();
   }
 
@@ -127,6 +161,8 @@ window.Wedding = (() => {
       const t = ev.target;
       if (t.id === 'w-date') return P.saveSettings({ weddingDate: t.value });
       if (t.dataset.wtoggle) { const x = P.S.wtasks.find(y => y.id === t.dataset.wtoggle); if (x) P.save('wtasks', { ...x, done: t.checked }); }
+      if (t.dataset.wist) { const x = P.S.witems.find(y => y.id === t.dataset.wist); if (x) P.save('witems', { ...x, status: t.value }); }
+      if (t.dataset.wimemo) { const x = P.S.witems.find(y => y.id === t.dataset.wimemo); if (x) P.save('witems', { ...x, note: t.value.trim() }); }
       if (t.dataset.wstatus) { const x = P.S.wguests.find(y => y.id === t.dataset.wstatus); if (x) P.save('wguests', { ...x, status: t.value }); }
     });
     root.addEventListener('submit', ev => {
@@ -135,6 +171,7 @@ window.Wedding = (() => {
       const item = { id: P.uid(), by: P.me(), at: Date.now() };
       new FormData(f).forEach((v, k) => item[k] = String(v).trim());
       if (f.dataset.wform === 'wtasks') item.done = false;
+      if (f.dataset.wform === 'witems') { item.status = 'todo'; item.owner = 'both'; }
       P.save(f.dataset.wform, item);
     });
   }
