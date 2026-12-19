@@ -8,6 +8,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#3b2a22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="우리 플래너">
 <meta name="apple-mobile-web-app-title" content="우리 플래너">
 <meta name="claude:search" content="두 사람이 함께 쓰는 공유 플래너. 각자 일정과 같이 하는 일정을 올리고, 오늘 대시보드, 월간 캘린더, 우리 일정, 할 일, 결혼 준비 탭으로 확인한다. 결혼 탭에는 체크리스트, 예산, 업체 후보 비교, 하객 명단, 자료 모음이 있다. 테마 색, 카테고리, 사람별 색을 직접 고를 수 있는 깔끔한 일정 앱 같은 모습. 커플 캘린더, 공유 다이어리, 가족 일정표와 비슷하다.">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -121,6 +124,14 @@ body:has(section[data-view=wedding].on) .fab,body:has(section[data-view=todo].on
 .wk b{display:block;font-size:16px;color:var(--ink)}
 .wk .on{background:var(--acc2);color:var(--acctx)}.wk .on b{color:var(--acctx)}
 .wk .has::after{content:"";display:block;width:5px;height:5px;border-radius:50%;background:currentColor;margin:2px auto 0;opacity:.6}
+.bandr{display:flex;flex-direction:column;gap:12px;width:min(290px,100%)}
+@media(max-width:600px){.bandr{width:100%}}
+@media(max-width:480px){.top h1 span{display:none}.acct{white-space:nowrap}}
+.wx{background:color-mix(in srgb,var(--card) 80%,transparent);border-radius:22px;padding:14px 18px;display:flex;align-items:center;gap:12px;min-width:200px;box-shadow:0 14px 30px -24px #0007}
+.wx:empty{display:none}
+.wx .ic{width:40px;height:40px;stroke-width:1.6;color:var(--acc)}
+.wx b{font-size:26px;font-weight:800;line-height:1}.wx small{display:block;font-size:12.5px;color:var(--mute);margin-top:3px}
+.wx .wxt{font-size:13px;color:var(--acc);font-weight:600}
 .next{background:var(--card);border-radius:22px;padding:16px 20px;min-width:min(260px,100%);box-shadow:0 14px 30px -20px #0007}
 .next small{color:var(--acc);font-size:13px;font-weight:500}.next b{display:block;font-size:20px;margin:2px 0;font-weight:700}
 .tbody{margin-top:-42px;display:grid;gap:16px}
@@ -166,6 +177,20 @@ body:has(section[data-view=wedding].on) .fab,body:has(section[data-view=todo].on
 .evmeta{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px 16px;margin-top:16px}
 .evmeta dt{color:var(--mute);font-size:14px}.evmeta dd{margin:0;font-weight:500}
 .evacts{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.star{border:0;background:none;min-width:32px;min-height:32px;border-radius:8px;color:var(--line);font-size:19px;line-height:1;flex:none;padding:0}
+.star[aria-pressed=true]{color:#e0a100}
+.row.pri .grow{font-weight:700}
+.late{color:#d0505a!important;font-weight:600}
+.srch{gap:10px}
+.qbox{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:14px;padding:0 12px;background:var(--bg)}
+.qbox .ic{color:var(--mute)}
+.qbox input{border:0;background:none;min-height:50px;flex:1;font-size:17px;outline:none;color:var(--ink)}
+#q-res{max-height:55vh;overflow:auto;display:grid;gap:4px}
+#q-res h4{font-size:13px;color:var(--mute);margin:8px 0 2px}
+.qr{border:0;background:none;text-align:left;padding:10px 12px;border-radius:12px;display:grid;gap:2px;font-size:15px;color:var(--ink);cursor:pointer}
+.qr:hover,.qr:focus-visible{background:color-mix(in srgb,var(--band) 60%,transparent)}
+.qr small{color:var(--mute);font-size:13px}
+mark{background:color-mix(in srgb,var(--acc) 25%,transparent);color:inherit;border-radius:3px}
 .x{border:0;background:none;color:var(--mute);min-width:36px;min-height:36px;border-radius:8px;font-size:18px}
 .x:hover{background:var(--line)}
 .add{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -255,7 +280,7 @@ dialog::backdrop{background:#0007;backdrop-filter:blur(3px)}
   section[data-view].on{animation:fade .25s ease-out}
   @keyframes fade{from{opacity:0;transform:translateY(6px)}}
 }
-form.ed,.daydlg{padding:22px;display:grid;gap:14px}
+form.ed,.daydlg,.ed.srch{padding:22px;display:grid;gap:14px}
 form.ed h3{font-size:22px}
 label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg);font-size:16px}
@@ -318,7 +343,8 @@ form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);bord
         <button id="me-justin" data-me="justin" aria-pressed="false" aria-label="나는 Justin">J</button>
         <button id="me-heeju" data-me="heeju" aria-pressed="false" aria-label="나는 희주">희</button>
       </div>
-      <button class="gear" id="open-set" aria-label="테마와 카테고리 설정"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button>
+      <button class="gear" id="open-search" aria-label="검색 (/)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+      <button class="gear" id="open-set" aria-label="설정"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button>
       <button class="gear acct" id="acct" hidden>로그아웃</button>
     </div>
   </div>
@@ -335,7 +361,7 @@ form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);bord
   <section data-view="today" class="today">
     <div class="band">
       <div><p id="t-sub"></p><h2 id="t-hello"></h2><div class="wk" id="t-strip"></div></div>
-      <div class="next" id="t-next"></div>
+      <div class="bandr"><div class="wx" id="t-wx"></div><div class="next" id="t-next"></div></div>
     </div>
     <div class="tbody">
       <div class="now" id="t-lanes"></div>
@@ -434,12 +460,28 @@ form.ed input,form.ed textarea{min-height:44px;border:1px solid var(--line);bord
   </div>
 </dialog>
 
+<dialog id="search-dlg">
+  <div class="ed srch">
+    <div class="qbox"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="q" placeholder="일정, 할 일, 결혼 준비 검색" aria-label="검색어" autocomplete="off"></div>
+    <div id="q-res"><p class="empty">검색어를 입력하세요</p></div>
+    <div class="acts"><button type="button" class="ghost" id="q-close">닫기</button></div>
+  </div>
+</dialog>
+
 <dialog id="set-dlg">
   <form class="ed" id="set-form" method="dialog">
     <h3>설정</h3>
     <div><label style="margin-bottom:6px">테마 (누르면 바로 미리 보여요)</label><div class="presets" id="set-presets"></div></div>
     <div><label style="margin-bottom:6px">테마 색 직접 고르기</label><div class="four" id="set-theme"></div></div>
     <div><label style="margin-bottom:6px">사람별 색</label><div class="two" id="set-people"></div></div>
+    <div><label style="margin-bottom:6px">날씨 위치</label>
+      <div class="srow wrap" style="border:0;padding:0"><input type="text" id="set-city" placeholder="도시 이름 (예: Los Angeles)" aria-label="도시" style="min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);flex:1 1 160px;min-width:0">
+        <button type="button" class="ghost" id="set-citygo">찾기</button><button type="button" class="ghost" id="set-geo">현재 위치</button>
+        <select id="set-unit" aria-label="온도 단위"><option value="f">°F</option><option value="c">°C</option></select></div>
+      <p class="empty" id="set-wxname" style="margin-top:6px"></p></div>
+    <div><label style="margin-bottom:6px">휴대폰에 앱으로 설치</label>
+      <button type="button" class="ghost" id="set-install">홈 화면에 추가</button>
+      <p class="empty" id="set-install-tip" style="margin-top:6px"></p></div>
     <div><label style="margin-bottom:6px">생일 · 기념일 (매년 캘린더에 표시)</label><div id="set-days" style="display:grid;gap:8px"></div>
       <button type="button" class="ghost" id="set-addday" style="margin-top:8px">+ 생일·기념일 추가</button>
       <p class="empty" style="margin-top:6px">기념일은 100일 단위(100일, 200일…)도 같이 표시돼요.</p></div>
@@ -494,7 +536,7 @@ const THEME_KEYS=[['side','메뉴'],['stx','메뉴 글자'],['bg','배경'],['ba
 const themeOf=p=>({id:p.id,side:p.side,stx:p.stx,bg:p.bg,band:p.band,card:p.card,ink:p.ink,acc:p.acc,acctx:p.acctx,dark:!!p.dark});
 // 학교 일정 처음 값: 학교 공식 2026-27 학사일정(TK-8) 기준. 설정에서 고칠 수 있음.
 const SCHOOL_DEF=[['교사 준비일','2026-08-12',''],['첫 등교','2026-08-13',''],['교사 연수 (조기하교)','2026-08-19',''],['교사 연수 (조기하교)','2026-09-02',''],['Back to School Night (MS · 1:30 조기하교)','2026-09-09',''],['Back to School Night (ES · 1:15 조기하교)','2026-09-10',''],['교사 연수 (조기하교)','2026-09-23',''],['교사 연수 (조기하교)','2026-10-07',''],['학부모 상담 (단축수업)','2026-10-14','2026-10-16'],['교사 연수 (조기하교)','2026-10-21',''],['교사 연수 (조기하교)','2026-11-04',''],['1학기 종료 (단축수업)','2026-11-06',''],['추수감사절 방학','2026-11-23','2026-11-27'],['교사 연수 (조기하교)','2026-12-02',''],['교사 연수 (조기하교)','2026-12-16',''],['겨울방학','2026-12-18','2027-01-01'],['교사 연수 (조기하교)','2027-01-06',''],['교사 연수 (조기하교)','2027-01-20',''],['학부모 상담 (단축수업)','2027-02-02','2027-02-04'],['링컨 데이 (휴교)','2027-02-08',''],['교사 연수 (조기하교)','2027-02-10',''],['교사 연수 (조기하교)','2027-02-24',''],['2학기 종료 (단축수업)','2027-03-01',''],['Open House (MS · 5–7pm)','2027-03-10',''],['교사 연수 (조기하교)','2027-03-24',''],['세자르 차베스 데이 (휴교)','2027-03-25','2027-03-26'],['봄방학','2027-03-29','2027-04-02'],['Open House (ES · 5–7pm)','2027-04-07',''],['교사 연수 (조기하교)','2027-04-21',''],['교사 연수 (조기하교)','2027-05-12',''],['교사 연수 (조기하교)','2027-05-26',''],['학년말 행사 준비 (단축수업)','2027-05-28',''],['마지막 등교 · 진급식 (단축수업)','2027-06-04','']].map(([name,start,end],i)=>({id:'s'+i,name,start,end}));
-const DEF={days:[],hol:{us:true,school:true},school:SCHOOL_DEF,colors:{justin:'#4f74c8',heeju:'#d0607a',both:'#5d8f6e'},theme:themeOf(PRESETS[0]),
+const DEF={wx:{name:'Los Angeles',lat:34.05,lon:-118.24,unit:'f'},days:[],hol:{us:true,school:true},school:SCHOOL_DEF,colors:{justin:'#4f74c8',heeju:'#d0607a',both:'#5d8f6e'},theme:themeOf(PRESETS[0]),
   cats:[{id:'work',name:'Work',color:'#4a6cf7'},{id:'family',name:'Family',color:'#f08c2e'},{id:'church',name:'Church',color:'#8a5cd6'},{id:'us',name:'Us',color:'#0e9a7f'},{id:'wedding',name:'Wedding',color:'#d94f8a'},{id:'etc',name:'기타',color:'#8a8f9e'}],
   weddingDate:''};
 const HEX=/^#[0-9a-f]{6}$/i,hex=(c,f)=>HEX.test(c||'')?c:f;
@@ -576,17 +618,37 @@ function evRow(e,showDate){
 }
 const filterBtns=(cur,attr)=>['all','justin','heeju','both'].map(k=>`<button data-${attr}="${k}" aria-pressed="${cur===k}">${k==='all'?'전체':NAMES[k]}</button>`).join('');
 
+/* ---- 날씨 (Open-Meteo, 키 필요 없음) ---- */
+const WXI={sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  part:'<path d="M12 3v1.5M5.6 5.6l1 1M3 12h1.5M18.4 5.6l-1 1"/><path d="M8.5 11a4 4 0 0 1 7.5-1.5"/><path d="M8 20h9a3.5 3.5 0 0 0 0-7h-.3A5 5 0 0 0 7 14a3 3 0 0 0 1 6Z"/>',
+  cloud:'<path d="M7 19h10a4 4 0 0 0 0-8h-.4A6 6 0 0 0 5 12.5 3.3 3.3 0 0 0 7 19Z"/>',
+  fog:'<path d="M4 9h16M3 13h18M5 17h14"/>',
+  rain:'<path d="M7 15h10a4 4 0 0 0 0-8h-.4A6 6 0 0 0 5 8.5 3.3 3.3 0 0 0 7 15Z"/><path d="m8 18-1 3M12 18l-1 3M16 18l-1 3"/>',
+  snow:'<path d="M7 14h10a4 4 0 0 0 0-8h-.4A6 6 0 0 0 5 7.5 3.3 3.3 0 0 0 7 14Z"/><path d="M8 18h.01M12 17h.01M16 18h.01M10 21h.01M14 21h.01"/>',
+  storm:'<path d="M7 14h10a4 4 0 0 0 0-8h-.4A6 6 0 0 0 5 7.5 3.3 3.3 0 0 0 7 14Z"/><path d="m12 15-2 4h4l-2 4"/>'};
+const wxKind=c=>c===0?['sun','맑음']:c<=2?['part','구름 조금']:c===3?['cloud','흐림']:c<=48?['fog','안개']:c<=67||(c>=80&&c<=82)?['rain','비']:c<=86?['snow','눈']:['storm','뇌우'];
+let wxBusy=false;
+function drawWx(){
+  const w=SET.wx||DEF.wx,c=ls.get('planner.wx',null),key=w.lat+','+w.lon+','+w.unit;
+  if(c&&c.k===key&&c.d?.current){const d=c.d,[ic,txt]=wxKind(d.current.weather_code),u='°';
+    $('t-wx').innerHTML=`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${WXI[ic]}</svg><div><span class="wxt">${esc(w.name)} · ${txt}</span><br><b>${Math.round(d.current.temperature_2m)}${u}${w.unit==='c'?'C':'F'}</b><small>최고 ${Math.round(d.daily.temperature_2m_max[0])}${u} · 최저 ${Math.round(d.daily.temperature_2m_min[0])}${u} · 비 ${d.daily.precipitation_probability_max[0]??0}%</small></div>`}
+  if((!c||c.k!==key||Date.now()-c.at>18e5)&&!wxBusy){wxBusy=true;
+    fetch(`https://api.open-meteo.com/v1/forecast?latitude=${w.lat}&longitude=${w.lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=1&temperature_unit=${w.unit==='c'?'celsius':'fahrenheit'}`)
+      .then(r=>r.ok?r.json():Promise.reject()).then(d=>{ls.set('planner.wx',{k:key,at:Date.now(),d});wxBusy=false;drawWx()}).catch(()=>{wxBusy=false})}
+}
+
 /* ---- views ---- */
 function renderToday(){
   const d=new Date(),t=ymd(d),n=nowHM(),hr=d.getHours();
   const todays=evOn(t);
+  drawWx();
   const sp=specials(t);
   $('t-sub').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${DOW[d.getDay()]}요일 · 일정 ${todays.length}개`+(sp.length?' · 오늘은 '+sp.map(x=>x.title).join(', '):'');
   $('t-hello').textContent=(hr<12?'좋은 아침이에요, ':hr<18?'좋은 오후예요, ':'좋은 저녁이에요, ')+NAMES[me];
   const mon=new Date(d.getFullYear(),d.getMonth(),d.getDate()-((d.getDay()+6)%7));
   $('t-strip').innerHTML=[0,1,2,3,4,5,6].map(i=>{const x=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i),k=ymd(x);
     return `<button class="${k===t?'on':''}${evOn(k).length?' has':''}" data-strip="${k}" aria-label="${label(k)} 캘린더로">${DOW[x.getDay()]}<b>${x.getDate()}</b></button>`}).join('');
-  const next=todays.find(e=>(e.start||'99')>n);
+  const next=todays.find(e=>e.start&&e.start>n);
   if(next){const [h,m]=next.start.split(':').map(Number),mins=h*60+m-(d.getHours()*60+d.getMinutes());
     const left=mins>=60?Math.floor(mins/60)+'시간 뒤':mins+'분 뒤';
     $('t-next').innerHTML=`<small>다음 일정 · ${left}</small><b>${esc(next.start)} ${esc(next.title)}</b><small>${NAMES[next.owner]||''}${catOf(next.cat)?' · '+esc(catOf(next.cat).name):''}</small>`;
@@ -596,7 +658,7 @@ function renderToday(){
     return `<div class="lane ${o}"><h3>${NAMES[o]}</h3>${list.map(e=>evRow(e)).join('')||'<p class="empty">일정 없음</p>'}</div>`;
   }).join('');
   const doneToday=x=>x.done&&x.doneAt&&ymd(new Date(x.doneAt))===t;
-  const td=S.todos.filter(x=>(x.owner===me||x.owner==='both')&&((!x.done&&(!x.due||x.due<=t))||doneToday(x))).sort((a,b)=>a.done-b.done);
+  const td=S.todos.filter(x=>(x.owner===me||x.owner==='both')&&((!x.done&&(!x.due||x.due<=t))||doneToday(x))).sort((a,b)=>a.done-b.done||!!b.pri-!!a.pri);
   const dn=td.filter(x=>x.done).length;
   $('t-prog').textContent=td.length?`${dn}/${td.length} 완료`:'';
   $('t-todo').innerHTML=td.map(todoRow).join('')||'<p class="empty">오늘 할 일이 없어요</p>';
@@ -666,13 +728,15 @@ function renderEvent(){
     <div class="evacts"><button class="btn" data-edit="${esc(e.id)}">수정</button><button class="ghost del" data-delev="${esc(e.id)}">삭제</button></div>`;
 }
 function todoRow(x){
-  return `<div class="row${x.done?' done':''}"><input type="checkbox" data-todo="${esc(x.id)}" ${x.done?'checked':''} aria-label="완료">
-    <span class="grow">${esc(x.text)}${x.due?` <small class="empty">· ${esc(label(x.due))}</small>`:''}</span>
+  const late=!x.done&&x.due&&x.due<ymd(new Date());
+  return `<div class="row${x.done?' done':''}${x.pri&&!x.done?' pri':''}"><input type="checkbox" data-todo="${esc(x.id)}" ${x.done?'checked':''} aria-label="완료">
+    <button class="star" data-star="${esc(x.id)}" aria-pressed="${!!x.pri}" aria-label="중요 표시">${x.pri?'★':'☆'}</button>
+    <span class="grow">${esc(x.text)}${x.due?` <small class="empty${late?' late':''}">· ${esc(label(x.due))}${late?' 지남':''}</small>`:''}</span>
     <span class="tag ${x.owner}">${NAMES[x.owner]}</span><button class="x" data-deltodo="${esc(x.id)}" aria-label="삭제">×</button></div>`;
 }
 function renderTodo(){
   $('d-filter').innerHTML=filterBtns(todoF,'tf');
-  const l=S.todos.filter(x=>todoF==='all'||x.owner===todoF).sort((a,b)=>a.done-b.done||(a.due||'9').localeCompare(b.due||'9'));
+  const l=S.todos.filter(x=>todoF==='all'||x.owner===todoF).sort((a,b)=>a.done-b.done||!!b.pri-!!a.pri||(a.due||'9').localeCompare(b.due||'9'));
   $('d-list').innerHTML=l.map(todoRow).join('')||'<p class="empty">할 일이 없어요</p>';
   $('d-owner').value=$('d-owner').dataset.touched?$('d-owner').value:me;
 }
@@ -724,16 +788,18 @@ $('e-form').addEventListener('submit',ev=>{
 document.addEventListener('click',ev=>{
   const t=ev.target;
   const add=t.closest('[data-add]');if(add){if($('day-dlg').open)$('day-dlg').close();return openEv(null,{owner:add.dataset.add||undefined,date:add.dataset.date})}
-  const e=t.closest('[data-ev]');if(e){if($('day-dlg').open)$('day-dlg').close();location.hash='event-'+encodeURIComponent(e.dataset.ev);return}
+  const e=t.closest('[data-ev]');if(e){if($('day-dlg').open)$('day-dlg').close();if($('search-dlg').open)$('search-dlg').close();location.hash='event-'+encodeURIComponent(e.dataset.ev);return}
   if(t.closest('[data-back]')){location.hash='calendar';return}
   const ed=t.closest('[data-edit]');if(ed)return openEv(S.events.find(x=>x.id===ed.dataset.edit));
   const de=t.closest('[data-delev]');if(de){if(de.dataset.sure){remove('events',de.dataset.delev);location.hash='calendar'}else{de.dataset.sure=1;de.textContent='한 번 더 누르면 삭제돼요'}return}
-  if(t.closest('[data-wgo]')){location.hash='wedding';return}
+  if(t.closest('[data-wgo]')){if($('search-dlg').open)$('search-dlg').close();location.hash='wedding';return}
   const st=t.closest('[data-strip]');if(st){selDay=st.dataset.strip;const d=parse(selDay);calMonth=new Date(d.getFullYear(),d.getMonth(),1);location.hash='calendar';return renderCal()}
   const day=t.closest('[data-day]');if(day){selDay=day.dataset.day;const d=parse(selDay);if(d.getMonth()!==calMonth.getMonth()){calMonth=new Date(d.getFullYear(),d.getMonth(),1)}renderCal();$('day-dlg').showModal();return}
   const md=t.closest('[data-mode]');if(md){calMode=md.dataset.mode;ls.set('planner.calMode',calMode);return renderCal()}
   const mb=t.closest('[data-me]');if(mb){me=mb.dataset.me;ls.set('planner.me',me);return render()}
   if(t.closest('[data-tf]')){todoF=t.closest('[data-tf]').dataset.tf;return renderTodo()}
+  const sr=t.closest('[data-star]');if(sr){const x=S.todos.find(y=>y.id===sr.dataset.star);if(x)save('todos',{...x,pri:!x.pri});return}
+  const tg=t.closest('[data-tgo]');if(tg){$('search-dlg').close();location.hash='todo';return}
   const dt=t.closest('[data-deltodo]');if(dt)return remove('todos',dt.dataset.deltodo);
 });
 document.addEventListener('change',ev=>{
@@ -752,6 +818,42 @@ $('c-today').onclick=()=>{const d=new Date();calMonth=new Date(d.getFullYear(),d
 $('d-form').addEventListener('submit',ev=>{ev.preventDefault();const text=$('d-text').value.trim();if(!text)return;
   save('todos',{id:uid(),text,owner:$('d-owner').value,due:$('d-due').value,done:false,by:me});$('d-text').value='';$('d-due').value=''});
 
+/* ---- 검색 ---- */
+function runSearch(){
+  const q=$('q').value.trim().toLowerCase();
+  if(!q){$('q-res').innerHTML='<p class="empty">검색어를 입력하세요</p>';return}
+  const has=(...f)=>f.some(v=>String(v||'').toLowerCase().includes(q));
+  const hl=v=>{const s=String(v||''),i=s.toLowerCase().indexOf(q);return i<0?esc(s):esc(s.slice(0,i))+'<mark>'+esc(s.slice(i,i+q.length))+'</mark>'+esc(s.slice(i+q.length))};
+  const ev=S.events.filter(e=>has(e.title,e.note)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,20);
+  const td=S.todos.filter(x=>has(x.text)).slice(0,15);
+  const wd=[...(S.wtasks||[]).filter(x=>has(x.text)).map(x=>[x.text,'체크리스트'+(x.done?' · 완료':'')]),
+    ...(S.wvendors||[]).filter(x=>has(x.name,x.note)).map(x=>[x.name,'후보 · '+(x.field||'')]),
+    ...(S.wnotes||[]).filter(x=>has(x.title,x.note)).map(x=>[x.title,'자료']),
+    ...(S.wguests||[]).filter(x=>has(x.name)).map(x=>[x.name,'하객'])].slice(0,15);
+  let h='';
+  if(ev.length)h+='<h4>일정</h4>'+ev.map(e=>`<button class="qr" data-ev="${esc(e.id)}"><span>${hl(e.title)}</span><small>${esc(label(e.date))}${e.start?' · '+esc(e.start):''} · ${NAMES[e.owner]||''}${e.rep?' · ↻ '+REP[e.rep]:''}</small></button>`).join('');
+  if(td.length)h+='<h4>할 일</h4>'+td.map(x=>`<button class="qr" data-tgo><span>${hl(x.text)}</span><small>${NAMES[x.owner]||''}${x.done?' · 완료':''}${x.due?' · '+esc(label(x.due)):''}</small></button>`).join('');
+  if(wd.length)h+='<h4>결혼 준비</h4>'+wd.map(([t,s])=>`<button class="qr" data-wgo><span>${hl(t)}</span><small>${esc(s)}</small></button>`).join('');
+  $('q-res').innerHTML=h||'<p class="empty">찾는 내용이 없어요</p>';
+}
+const openSearch=()=>{$('search-dlg').showModal();$('q').select();runSearch()};
+$('open-search').onclick=openSearch;$('q-close').onclick=()=>$('search-dlg').close();
+$('q').addEventListener('input',runSearch);
+document.addEventListener('keydown',ev=>{if(document.querySelector('dialog[open]'))return;
+  if((ev.key==='/'&&!/input|textarea|select/i.test(ev.target.tagName))||((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='k')){ev.preventDefault();openSearch()}});
+
+/* ---- 앱 설치 ---- */
+let installEv=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e});
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+function installTip(){
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  $('set-install').hidden=standalone();
+  $('set-install-tip').textContent=standalone()?'지금 앱으로 열려 있어요.':ios?'아이폰: Safari 아래쪽 공유 버튼 → "홈 화면에 추가"를 누르세요.':'안드로이드·컴퓨터: 버튼을 누르거나, Chrome 메뉴(⋮) → "앱 설치" 또는 "홈 화면에 추가".';
+}
+$('set-install').onclick=async()=>{if(installEv){installEv.prompt();await installEv.userChoice;installEv=null;installTip()}else installTip()};
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
 /* ---- settings dialog ---- */
 let draft=null;
 function drawSet(){
@@ -759,14 +861,25 @@ function drawSet(){
   $('set-theme').innerHTML=THEME_KEYS.map(([k,n])=>`<div class="pcol"><b>${n}</b><input type="color" data-tk="${k}" value="${hex(draft.theme[k],'#888888')}" aria-label="${n} 색"></div>`).join('');
   $('set-people').innerHTML=['justin','heeju','both'].map(k=>`<div class="pcol"><b style="color:${hex(draft.colors[k],'#888')}">${NAMES[k]}</b><input type="color" data-pc="${k}" value="${hex(draft.colors[k],'#888888')}" aria-label="${NAMES[k]} 색"></div>`).join('');
   $('set-days').innerHTML=draft.days.map((x,i)=>`<div class="srow"><input type="text" data-dn="${i}" value="${esc(x.name)}" placeholder="이름 (예: 희주, 사귄 날)" aria-label="이름" style="min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);flex:1;min-width:0"><select data-dk="${i}" aria-label="종류"><option value="bday"${x.kind==='bday'?' selected':''}>생일</option><option value="anniv"${x.kind==='anniv'?' selected':''}>기념일</option></select><input type="date" data-dd="${i}" value="${esc(x.date)}" aria-label="날짜"><button type="button" class="x" data-ddel="${i}" aria-label="삭제">×</button></div>`).join('')||'<p class="empty">아직 없어요</p>';
+  $('set-wxname').textContent='지금 위치: '+(draft.wx.name||'');$('set-unit').value=draft.wx.unit||'f';installTip();
   $('set-hol-us').checked=draft.hol.us!==false;$('set-hol-school').checked=draft.hol.school!==false;
   $('set-school').innerHTML=draft.school.map((x,i)=>`<div class="srow wrap"><input type="text" data-sn="${i}" value="${esc(x.name)}" placeholder="예: 겨울방학" aria-label="이름" style="min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);flex:1 1 100%;min-width:0"><input type="date" data-ss="${i}" value="${esc(x.start)}" aria-label="시작"><span class="empty">~</span><input type="date" data-se="${i}" value="${esc(x.end)}" aria-label="끝"><button type="button" class="x" data-sdel="${i}" aria-label="삭제">×</button></div>`).join('')||'<p class="empty">아직 없어요</p>';
   $('set-cats').innerHTML=draft.cats.map((c,i)=>`<div class="srow"><input type="color" data-cc="${i}" value="${hex(c.color,'#888888')}" aria-label="카테고리 색"><input type="text" data-cn="${i}" value="${esc(c.name)}" aria-label="카테고리 이름" style="min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg)"><button type="button" class="x" data-cdel="${i}" aria-label="삭제">×</button></div>`).join('');
 }
-$('open-set').onclick=()=>{draft=structuredClone({colors:SET.colors,cats:SET.cats,theme:SET.theme,days:SET.days||[],hol:{us:SET.hol?.us!==false,school:SET.hol?.school!==false},school:SET.school||[]});drawSet();$('set-dlg').showModal()};
+$('open-set').onclick=()=>{draft=structuredClone({colors:SET.colors,cats:SET.cats,theme:SET.theme,days:SET.days||[],hol:{us:SET.hol?.us!==false,school:SET.hol?.school!==false},school:SET.school||[],wx:SET.wx||DEF.wx});drawSet();$('set-dlg').showModal()};
 $('set-cancel').onclick=()=>$('set-dlg').close();
 $('set-dlg').addEventListener('close',()=>applyColors());
 $('set-reset').onclick=()=>{draft={...draft,...structuredClone({colors:DEF.colors,cats:DEF.cats,theme:DEF.theme})};drawSet();applyColors(draft.colors,draft.theme)};
+$('set-citygo').onclick=()=>{const n=$('set-city').value.trim();if(!n)return;$('set-wxname').textContent='찾는 중…';
+  fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=ko&name='+encodeURIComponent(n)).then(r=>r.json()).then(d=>{const g=d.results?.[0];
+    if(!g){$('set-wxname').textContent='도시를 못 찾았어요. 영어 이름으로 해 보세요.';return}
+    draft.wx={...draft.wx,name:g.name,lat:+g.latitude.toFixed(3),lon:+g.longitude.toFixed(3)};$('set-wxname').textContent='지금 위치: '+g.name+(g.admin1?', '+g.admin1:'')+' (저장을 눌러야 바뀌어요)'})
+    .catch(()=>{$('set-wxname').textContent='찾지 못했어요. 인터넷 연결을 확인해 주세요.'})};
+$('set-geo').onclick=()=>{if(!navigator.geolocation)return;$('set-wxname').textContent='위치 확인 중…';
+  navigator.geolocation.getCurrentPosition(p=>{draft.wx={...draft.wx,name:'현재 위치',lat:+p.coords.latitude.toFixed(2),lon:+p.coords.longitude.toFixed(2)};$('set-wxname').textContent='지금 위치: 현재 위치 (저장을 눌러야 바뀌어요)'},
+    ()=>{$('set-wxname').textContent='위치 권한이 없어요. 도시 이름으로 찾아 주세요.'})};
+$('set-city').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('set-citygo').click()}});
+$('set-unit').onchange=()=>{draft.wx={...draft.wx,unit:$('set-unit').value}};
 $('set-addschool').onclick=()=>{draft.school.push({id:uid(),name:'',start:'',end:''});drawSet();$('set-school').querySelector('.srow:last-child input[type=text]').focus()};
 $('set-addday').onclick=()=>{draft.days.push({id:uid(),name:'',kind:'bday',date:''});drawSet();$('set-days').querySelector('.srow:last-child input[type=text]').focus()};
 $('set-addcat').onclick=()=>{draft.cats.push({id:'c'+uid(),name:'새 카테고리',color:PALETTE[draft.cats.length%PALETTE.length]});drawSet();$('set-cats').querySelector('.srow:last-child input[type=text]').select()};
@@ -787,7 +900,7 @@ $('set-dlg').addEventListener('click',ev=>{const t=ev.target;
   const pb=t.closest('[data-preset]');if(pb){const p=PRESETS.find(x=>x.id===pb.dataset.preset);draft.theme=themeOf(p);draft.colors={justin:p.j,heeju:p.h,both:p.b};drawSet();applyColors(draft.colors,draft.theme)}});
 $('set-form').addEventListener('submit',ev=>{ev.preventDefault();
   draft.cats=draft.cats.map(c=>({...c,name:c.name.trim()||'이름 없음'}));
-  saveSettings({colors:draft.colors,cats:draft.cats,theme:draft.theme,days:draft.days.filter(x=>x.date).map(x=>({...x,name:x.name.trim()||'이름 없음'})),hol:draft.hol,school:draft.school.filter(x=>x.start).map(x=>({...x,name:x.name.trim()||'학교 일정',end:x.end&&x.end>x.start?x.end:''}))});$('set-dlg').close()});
+  saveSettings({colors:draft.colors,cats:draft.cats,theme:draft.theme,days:draft.days.filter(x=>x.date).map(x=>({...x,name:x.name.trim()||'이름 없음'})),wx:draft.wx,hol:draft.hol,school:draft.school.filter(x=>x.start).map(x=>({...x,name:x.name.trim()||'학교 일정',end:x.end&&x.end>x.start?x.end:''}))});$('set-dlg').close()});
 
 /* ---- boot ---- */
 applyColors();
