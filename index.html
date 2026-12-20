@@ -127,6 +127,9 @@ body:has(section[data-view=wedding].on) .fab,body:has(section[data-view=todo].on
 .ev b{display:block;font-weight:700}
 .ev small{color:var(--mute);font-size:13px}
 .ev.past{opacity:.5}
+.evw{display:flex;gap:8px;align-items:center}.evw>.ev{flex:1;min-width:0}
+.endb{flex:none;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:14px}
+.endb:hover{background:var(--bg)}
 .ev.live b::after{content:"지금";margin-left:6px;font-size:12px;background:var(--c);color:#fff;padding:0 7px;border-radius:10px}
 
 /* ---- today ---- */
@@ -768,8 +771,8 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
   </form>
 </dialog>
 
-<script src="wedding.js?v=202612190805"></script>
-<script src="social.js?v=202612190805"></script>
+<script src="wedding.js?v=202612200512"></script>
+<script src="social.js?v=202612200512"></script>
 <script>
 {
 const NAMES={justin:'Justin',heeju:'Heeju',both:'우리'};
@@ -915,16 +918,19 @@ const catTag=e=>{const c=catOf(e.cat);return c?`<span class="cat"><i class="dot"
 const fmt=v=>{if(!v)return '';const [H,M]=v.split(':').map(Number);return (H%12||12)+':'+pad(M)+' '+(H<12?'AM':'PM')};
 const fmtR=(a,b)=>a?(b?fmt(a)+' – '+fmt(b):fmt(a)):'';
 const nowHM=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+// 끝나는 시간 없이 시작한 오늘 일정: '지금 끝내기'로 끝난 시간을 기록 (반복 일정은 다른 날까지 바뀌므로 제외)
+const canEnd=e=>!e.wtask&&!e.rep&&!e.pos&&!e.occ&&!e.end&&e.start&&e.date===ymd(new Date())&&e.start<=nowHM();
 function evRow(e,showDate){
   const t=ymd(new Date()),n=nowHM();
   const last=!e.pos||e.pos==='end';
   const past=e.date<t||(e.date===t&&last&&e.end&&e.end<n);
   const live=!e.pos&&e.date===t&&e.start&&e.start<=n&&(!e.end||e.end>n);
   const tl=tLabel(e),m=tl.match(/^(~?[\d:]+) (AM|PM)$/);
-  return `<button class="ev ${esc(e.owner)}${past?' past':''}${live?' live':''}" ${e.wtask?'data-wgo="'+esc(e.wgo||'items'):'data-ev="'+esc(e.id)}">
+  const endB=canEnd(e)?`<button type="button" class="endb" data-endev="${esc(e.id)}" aria-label="${esc(e.title)} 지금 끝내기">끝내기</button>`:'';
+  return (endB?'<div class="evw">':'')+`<button class="ev ${esc(e.owner)}${past?' past':''}${live?' live':''}" ${e.wtask?'data-wgo="'+esc(e.wgo||'items'):'data-ev="'+esc(e.id)}">
     <time>${m?esc(m[1])+'<i class="ap2">'+m[2]+'</i>':esc(tl)}</time>
     <span><b>${esc(e.title)}${!e.wtask&&SO?' '+SO.badge('events/'+e.id):''}</b><small>${NAMES[e.owner]?'<span class="tag '+esc(e.owner)+'">'+NAMES[e.owner]+'</span> ':''}${catTag(e)}${e.span?esc(md(e._s)+' – '+md(e._e))+' · '+e.dayN+'/'+e.span+'일째 ':(showDate?esc(label(e.date))+' · ':'')+(e.end?esc(fmtR(e.start,e.end))+' ':'')}${e.rep?'<span class="reptag">↻ '+REP[e.rep]+'</span> ':''}${e.note?'· '+esc(e.note):''}</small></span>
-  </button>`;
+  </button>`+(endB?endB+'</div>':'');
 }
 const filterBtns=(cur,attr)=>['all','justin','heeju','both'].map(k=>`<button data-${attr}="${k}" aria-pressed="${cur===k}">${k==='all'?'전체':NAMES[k]}</button>`).join('');
 
@@ -1062,7 +1068,7 @@ function renderEvent(){
       <dt>메모</dt><dd>${e.note?esc(e.note).replace(/\n/g,'<br>'):'<span class="empty">메모 없음</span>'}</dd>
       <dt>올린 사람</dt><dd>${NAMES[e.by]||'-'}</dd>
     </dl></div>
-    <div class="evacts"><button class="btn" data-edit="${esc(e.id)}">수정</button><button class="ghost del" data-delev="${esc(e.id)}">삭제</button></div>
+    <div class="evacts">${canEnd(e)?`<button class="btn" data-endev="${esc(e.id)}">지금 끝내기</button>`:''}<button class="${canEnd(e)?'ghost':'btn'}" data-edit="${esc(e.id)}">수정</button><button class="ghost del" data-delev="${esc(e.id)}">삭제</button></div>
     ${SO?`<div class="card" style="margin-top:14px"><h3>반응 · 댓글</h3>${SO.thread('events/'+e.id)}</div>`:''}`;
   if(SO&&$('ev-page').closest('section').classList.contains('on'))SO.markSeen('events/'+e.id);
 }
@@ -1211,6 +1217,7 @@ document.addEventListener('click',ev=>{
   const add=t.closest('[data-add]');if(add){if($('day-dlg').open)$('day-dlg').close();return openEv(null,{owner:add.dataset.add||undefined,date:add.dataset.date})}
   const e=t.closest('[data-ev]');if(e){if($('day-dlg').open)$('day-dlg').close();if($('search-dlg').open)$('search-dlg').close();location.hash='event-'+encodeURIComponent(e.dataset.ev);return}
   if(t.closest('[data-back]')){location.hash='calendar';return}
+  const eb=t.closest('[data-endev]');if(eb){const e=S.events.find(x=>x.id===eb.dataset.endev);if(e&&!e.end){const n=nowHM(),end=n>e.start?n:e.start;save('events',{...e,end});status(`'${e.title}' 끝난 시간을 ${fmt(end)}(으)로 기록했어요.`)}return}
   const ed=t.closest('[data-edit]');if(ed)return openEv(S.events.find(x=>x.id===ed.dataset.edit));
   const de=t.closest('[data-delev]');if(de){if(de.dataset.sure){remove('events',de.dataset.delev);location.hash='calendar'}else{de.dataset.sure=1;de.textContent='한 번 더 누르면 삭제돼요'}return}
   const wg=t.closest('[data-wgo]');if(wg){if($('search-dlg').open)$('search-dlg').close();if($('day-dlg').open)$('day-dlg').close();if(wg.dataset.wgo)W?.go(wg.dataset.wgo);location.hash='wedding';render();return}
@@ -1380,6 +1387,6 @@ window.plannerConnect=a=>{
 };
 }
 </script>
-<script type="module" src="firebase.js?v=202612190805"></script>
+<script type="module" src="firebase.js?v=202612200512"></script>
 </body>
 </html>
