@@ -751,6 +751,9 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
     <div><label for="set-cur" style="margin-bottom:6px">예산 통화</label>
       <select id="set-cur"><option value="USD">USD $</option><option value="KRW">KRW ₩</option></select>
       <p class="empty" style="margin-top:6px">표시 형식만 바뀌어요. 환율 변환은 하지 않아요.</p></div>
+    <div><label for="set-import" style="margin-bottom:6px">결혼 준비 자료 가져오기</label>
+      <input type="file" id="set-import" accept=".json,application/json">
+      <p class="empty" style="margin-top:6px">Claude가 만들어 준 업데이트 파일(.json)을 고르면, 새 항목은 추가하고 기존 항목엔 메모만 덧붙여요. 이미 있는 내용이나 지운 항목은 건드리지 않아요.</p></div>
     <div><label style="margin-bottom:6px">휴대폰에 앱으로 설치</label>
       <button type="button" class="ghost" id="set-install">홈 화면에 추가</button>
       <p class="empty" id="set-install-tip" style="margin-top:6px"></p></div>
@@ -773,8 +776,8 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
   </form>
 </dialog>
 
-<script src="wedding.js?v=202612200517"></script>
-<script src="social.js?v=202612200517"></script>
+<script src="wedding.js?v=202612200636"></script>
+<script src="social.js?v=202612200636"></script>
 <script>
 {
 const NAMES={justin:'Justin',heeju:'Heeju',both:'우리'};
@@ -1291,6 +1294,38 @@ function installTip(){
   $('set-install').hidden=standalone();
   $('set-install-tip').textContent=standalone()?'지금 앱으로 열려 있어요.':ios?'아이폰: Safari는 아래쪽 공유 버튼, Chrome은 주소창 오른쪽 공유 버튼 → "홈 화면에 추가"를 누르세요. (Chrome은 iOS 16.4 이상)':'안드로이드·컴퓨터: 버튼을 누르거나, Chrome 메뉴(⋮) → "앱 설치" 또는 "홈 화면에 추가".';
 }
+// 결혼 준비 업데이트 파일 가져오기: 개인 자료를 공개 코드에 넣지 않으려고 파일로 받음
+// 형식 { version:1, ops:[ {op:'create',col,id,data,skipIfSame?}, {op:'append',col,id,field,text}, {op:'setIfEmpty',col,id,data} ] }
+$('set-import').onchange=async ev=>{
+  const f=ev.target.files?.[0];ev.target.value='';if(!f)return;
+  if(!P.ready())return alert('데이터를 아직 불러오는 중이에요. 잠시 뒤에 다시 해 주세요.');
+  let j;try{j=JSON.parse(await f.text())}catch{return alert('파일을 읽지 못했어요. Claude가 보낸 .json 파일인지 확인해 주세요.')}
+  const okCol=c=>(W?.cols||[]).includes(c),okId=v=>typeof v==='string'&&/^[\w.-]{1,80}$/.test(v),norm=v=>String(v||'').replace(/\s/g,'').toLowerCase();
+  if(j?.version!==1||!Array.isArray(j.ops))return alert('이 앱용 업데이트 파일이 아니에요.');
+  // 같은 항목을 여러 번 바꿀 수 있으니 작업용 사본에 차례로 적용한 뒤, 바뀐 것만 저장
+  const work=new Map(),changed=new Set();let nNew=0,nNote=0,nSet=0,nSkip=0;
+  const get=(c,id)=>{const k=c+'/'+id;if(!work.has(k)){const x=S[c].find(y=>y.id===id);work.set(k,x?{...x}:null)}return work.get(k)};
+  for(const o of j.ops){
+    if(!o||!okCol(o.col)||!okId(o.id)){nSkip++;continue}
+    const k=o.col+'/'+o.id,cur=get(o.col,o.id);
+    if(o.op==='create'&&o.data&&typeof o.data==='object'){
+      const f=o.skipIfSame,dup=f&&S[o.col].some(x=>norm(x[f])===norm(o.data[f]));
+      if(cur||dup){nSkip++;continue}
+      work.set(k,{...o.data,id:o.id,by:me,at:Date.now()});changed.add(k);nNew++;
+    }else if(o.op==='append'&&cur&&typeof o.text==='string'&&/^\w+$/.test(o.field||'')){
+      const old=String(cur[o.field]||'');if(old.includes(o.text)){nSkip++;continue}
+      cur[o.field]=old?old+' · '+o.text:o.text;changed.add(k);nNote++;
+    }else if(o.op==='setIfEmpty'&&cur&&o.data&&typeof o.data==='object'){
+      const add=Object.entries(o.data).filter(([f])=>/^\w+$/.test(f)&&(cur[f]==null||cur[f]===''));
+      if(!add.length){nSkip++;continue}
+      add.forEach(([f,v])=>cur[f]=v);changed.add(k);nSet++;
+    }else nSkip++;
+  }
+  if(!changed.size)return alert('새로 넣을 내용이 없어요. 이미 다 반영돼 있어요.');
+  if(!confirm(`${j.title||'업데이트'}\n\n새 항목 ${nNew}개 추가, 메모 덧붙이기 ${nNote}개, 빈 칸 채우기 ${nSet}개${nSkip?`\n(이미 있거나 지운 항목 ${nSkip}개는 건너뜀)`:''}\n\n반영할까요?`))return;
+  changed.forEach(k=>save(k.split('/')[0],work.get(k)));
+  status(`결혼 준비 자료를 반영했어요: 새 항목 ${nNew}개, 메모 ${nNote}개.`);$('set-dlg').close();
+};
 $('set-install').onclick=async()=>{if(installEv){installEv.prompt();await installEv.userChoice;installEv=null;installTip()}else installTip()};
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 
@@ -1390,6 +1425,6 @@ window.plannerConnect=a=>{
 };
 }
 </script>
-<script type="module" src="firebase.js?v=202612200517"></script>
+<script type="module" src="firebase.js?v=202612200636"></script>
 </body>
 </html>
