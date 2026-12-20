@@ -771,8 +771,8 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
   </form>
 </dialog>
 
-<script src="wedding.js?v=202612200512"></script>
-<script src="social.js?v=202612200512"></script>
+<script src="wedding.js?v=202612200513"></script>
+<script src="social.js?v=202612200513"></script>
 <script>
 {
 const NAMES={justin:'Justin',heeju:'Heeju',both:'우리'};
@@ -926,7 +926,7 @@ function evRow(e,showDate){
   const past=e.date<t||(e.date===t&&last&&e.end&&e.end<n);
   const live=!e.pos&&e.date===t&&e.start&&e.start<=n&&(!e.end||e.end>n);
   const tl=tLabel(e),m=tl.match(/^(~?[\d:]+) (AM|PM)$/);
-  const endB=canEnd(e)?`<button type="button" class="endb" data-endev="${esc(e.id)}" aria-label="${esc(e.title)} 지금 끝내기">끝내기</button>`:'';
+  const endB=canEnd(e)?`<button type="button" class="endb" data-endev="${esc(e.id)}" aria-label="${esc(e.title)} Complete">Complete</button>`:'';
   return (endB?'<div class="evw">':'')+`<button class="ev ${esc(e.owner)}${past?' past':''}${live?' live':''}" ${e.wtask?'data-wgo="'+esc(e.wgo||'items'):'data-ev="'+esc(e.id)}">
     <time>${m?esc(m[1])+'<i class="ap2">'+m[2]+'</i>':esc(tl)}</time>
     <span><b>${esc(e.title)}${!e.wtask&&SO?' '+SO.badge('events/'+e.id):''}</b><small>${NAMES[e.owner]?'<span class="tag '+esc(e.owner)+'">'+NAMES[e.owner]+'</span> ':''}${catTag(e)}${e.span?esc(md(e._s)+' – '+md(e._e))+' · '+e.dayN+'/'+e.span+'일째 ':(showDate?esc(label(e.date))+' · ':'')+(e.end?esc(fmtR(e.start,e.end))+' ':'')}${e.rep?'<span class="reptag">↻ '+REP[e.rep]+'</span> ':''}${e.note?'· '+esc(e.note):''}</small></span>
@@ -1068,7 +1068,7 @@ function renderEvent(){
       <dt>메모</dt><dd>${e.note?esc(e.note).replace(/\n/g,'<br>'):'<span class="empty">메모 없음</span>'}</dd>
       <dt>올린 사람</dt><dd>${NAMES[e.by]||'-'}</dd>
     </dl></div>
-    <div class="evacts">${canEnd(e)?`<button class="btn" data-endev="${esc(e.id)}">지금 끝내기</button>`:''}<button class="${canEnd(e)?'ghost':'btn'}" data-edit="${esc(e.id)}">수정</button><button class="ghost del" data-delev="${esc(e.id)}">삭제</button></div>
+    <div class="evacts">${canEnd(e)?`<button class="btn" data-endev="${esc(e.id)}">Complete</button>`:''}<button class="${canEnd(e)?'ghost':'btn'}" data-edit="${esc(e.id)}">수정</button><button class="ghost del" data-delev="${esc(e.id)}">삭제</button></div>
     ${SO?`<div class="card" style="margin-top:14px"><h3>반응 · 댓글</h3>${SO.thread('events/'+e.id)}</div>`:''}`;
   if(SO&&$('ev-page').closest('section').classList.contains('on'))SO.markSeen('events/'+e.id);
 }
@@ -1387,6 +1387,6 @@ window.plannerConnect=a=>{
 };
 }
 </script>
-<script type="module" src="firebase.js?v=202612200512"></script>
+<script type="module" src="firebase.js?v=202612200513"></script>
 </body>
 </html>
