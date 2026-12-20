@@ -754,6 +754,9 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
     <div><label for="set-import" style="margin-bottom:6px">결혼 준비 자료 가져오기</label>
       <input type="file" id="set-import" accept=".json,application/json">
       <p class="empty" style="margin-top:6px">Claude가 만들어 준 업데이트 파일(.json)을 고르면, 새 항목은 추가하고 기존 항목엔 메모만 덧붙여요. 이미 있는 내용이나 지운 항목은 건드리지 않아요.</p></div>
+    <div><label style="margin-bottom:6px">결혼 준비 자료 내보내기</label>
+      <button type="button" class="ghost" id="set-export">.json 파일로 내보내기</button>
+      <p class="empty" style="margin-top:6px">지금까지 입력한 결혼 준비 내용(날짜·결정 항목·준비 항목·후보·예산·하객·자료)을 파일 하나로 저장해요. Claude 채팅에 이 파일을 올리면 현재 상태를 보고 리서치할 수 있어요.</p></div>
     <div><label style="margin-bottom:6px">휴대폰에 앱으로 설치</label>
       <button type="button" class="ghost" id="set-install">홈 화면에 추가</button>
       <p class="empty" id="set-install-tip" style="margin-top:6px"></p></div>
@@ -1325,6 +1328,20 @@ $('set-import').onchange=async ev=>{
   if(!confirm(`${j.title||'업데이트'}\n\n새 항목 ${nNew}개 추가, 메모 덧붙이기 ${nNote}개, 빈 칸 채우기 ${nSet}개${nSkip?`\n(이미 있거나 지운 항목 ${nSkip}개는 건너뜀)`:''}\n\n반영할까요?`))return;
   changed.forEach(k=>save(k.split('/')[0],work.get(k)));
   status(`결혼 준비 자료를 반영했어요: 새 항목 ${nNew}개, 메모 ${nNote}개.`);$('set-dlg').close();
+};
+// 결혼 준비 자료 내보내기: Claude에게 현재 상태를 보여주려고 파일로 저장 (이메일 같은 계정 정보는 뺌)
+$('set-export').onclick=async()=>{
+  if(!P.ready())return alert('데이터를 아직 불러오는 중이에요. 잠시 뒤에 다시 해 주세요.');
+  const strip=x=>{const o={...x};delete o.byEmail;return o};
+  const data={};(W?.cols||[]).forEach(c=>data[c]=(S[c]||[]).map(strip));
+  const out={version:1,kind:'wedding-export',exportedAt:new Date().toISOString(),
+    settings:{weddingDate:SET.weddingDate||'',currency:SET.currency||'USD',wTotalC:SET.wTotalC||0},data};
+  const name='wedding-export-'+ymd(new Date())+'.json';
+  const file=new File([JSON.stringify(out,null,2)],name,{type:'application/json'});
+  // 휴대폰 앱(홈 화면)에선 다운로드가 안 될 때가 많아 공유 시트를 먼저 씀
+  if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:name});status('결혼 준비 자료를 내보냈어요.');return}catch(e){if(e.name==='AbortError')return}}
+  const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),2000);status('결혼 준비 자료를 내보냈어요: '+name);
 };
 $('set-install').onclick=async()=>{if(installEv){installEv.prompt();await installEv.userChoice;installEv=null;installTip()}else installTip()};
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
