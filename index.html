@@ -46,9 +46,12 @@ header{background:var(--side);color:var(--sidetx)}
 .me-av.justin{background:var(--j)}.me-av.heeju{background:var(--h)}.me-av[hidden]{display:none}
 .gear{min-height:38px;min-width:38px;border-radius:19px;border:1px solid #ffffff33;background:transparent;color:inherit;font-size:17px}
 .acct{font-size:13px;padding:0 12px}
-nav{display:flex}
+nav{display:flex;position:relative;isolation:isolate}
+nav .pill{position:absolute;left:0;top:0;z-index:-1;border-radius:12px;background:var(--bg);opacity:0;pointer-events:none}
+nav .pill.on{opacity:1}
+@media(prefers-reduced-motion:no-preference){nav .pill.anim{transition:transform .38s cubic-bezier(.34,1.56,.64,1),width .38s cubic-bezier(.34,1.56,.64,1),height .38s cubic-bezier(.34,1.56,.64,1)}nav a{transition:color .2s}}
 nav a{color:var(--sidetx);text-decoration:none;font-size:15px;display:flex;align-items:center;gap:10px}
-nav a[aria-current=page]{background:var(--bg);color:var(--ink);font-weight:700}
+nav a[aria-current=page]{color:var(--ink);font-weight:700}
 @media(min-width:900px){
   body{display:grid;grid-template-columns:200px minmax(0,1fr)}
   header{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:22px 12px}
@@ -62,10 +65,11 @@ nav a[aria-current=page]{background:var(--bg);color:var(--ink);font-weight:700}
 }
 @media(max-width:899px){
   .tools{display:flex;gap:6px}
-  nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);justify-content:space-around;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
-  nav a{color:var(--mute);padding:7px 4px;border-radius:12px;font-size:12px;flex:1;flex-direction:column;gap:3px;justify-content:center}
+  nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:20;max-width:480px;margin:0 auto;background:color-mix(in srgb,var(--card) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:28px;box-shadow:0 12px 30px -14px #0006;justify-content:space-around;padding:5px}
+  nav .pill{border-radius:22px;background:var(--acc)}
+  nav a{color:var(--mute);padding:7px 4px;border-radius:22px;min-height:52px;font-size:12px;flex:1;flex-direction:column;gap:3px;justify-content:center}
   nav a .ic{width:22px;height:22px}
-  nav a[aria-current=page]{background:none;color:var(--acc)}
+  nav a[aria-current=page]{color:var(--acctx)}
   nav a[aria-current=page] .ic{stroke-width:2.3}
   body{padding-bottom:150px}
 }
@@ -94,7 +98,7 @@ p.empty{padding:14px;border:1.5px dashed var(--line);border-radius:14px;text-ali
 .fab{position:fixed;right:24px;bottom:24px;z-index:30;display:inline-flex;align-items:center;gap:8px;min-height:58px;padding:0 24px 0 20px;border-radius:29px;border:0;background:var(--acc2);color:var(--acctx);font-size:17px;font-weight:700;box-shadow:0 14px 30px -10px color-mix(in srgb,var(--acc) 70%,#000);transition:transform .15s}
 .fab .ic{width:24px;height:24px;stroke-width:2.4}
 .fab:hover{transform:translateY(-2px) scale(1.03)}.fab:active{transform:scale(.97)}
-@media(max-width:899px){.fab{right:16px;bottom:calc(84px + env(safe-area-inset-bottom))}}
+@media(max-width:899px){.fab{right:16px;bottom:calc(92px + env(safe-area-inset-bottom))}}
 body:has(section[data-view=wedding].on) .fab,body:has(section[data-view=todo].on) .fab{display:none}
 .sels{display:flex;gap:8px;flex-wrap:wrap}
 .sel{position:relative;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mute)}
@@ -591,6 +595,7 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
     </div>
   </div>
   <nav aria-label="탭">
+    <span class="pill" aria-hidden="true"></span>
     <a href="#today"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5.5h4V20"/></svg><span>Home</span></a><a href="#calendar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg><span>Calendar</span></a><a href="#todo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12.5 3 3 5-6"/></svg><span>To-do</span></a><a href="#wedding"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/></svg><span>Wedding</span></a>
   </nav>
 </header>
@@ -776,8 +781,8 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
   </form>
 </dialog>
 
-<script src="wedding.js?v=202612200636"></script>
-<script src="social.js?v=202612200636"></script>
+<script src="wedding.js?v=202612210025"></script>
+<script src="social.js?v=202612210025"></script>
 <script>
 {
 const NAMES={justin:'Justin',heeju:'Heeju',both:'우리'};
@@ -1156,7 +1161,19 @@ function route(){
   document.querySelectorAll('section[data-view]').forEach(s=>s.classList.toggle('on',s.dataset.view===v));
   document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+navV?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   if(isEv){renderEvent();scrollTo(0,0)}
+  movePill(true);
 }
+// 선택 표시가 탭 사이를 미끄러지듯 이동 (살짝 튕기는 스프링)
+function movePill(anim){
+  const pill=document.querySelector('nav .pill'),a=document.querySelector('nav a[aria-current]');
+  if(!pill)return;
+  if(!a||!a.offsetWidth){pill.classList.remove('on');return}
+  pill.classList.toggle('anim',!!anim&&pill.classList.contains('on'));
+  pill.style.transform=`translate(${a.offsetLeft}px,${a.offsetTop}px)`;
+  pill.style.width=a.offsetWidth+'px';pill.style.height=a.offsetHeight+'px';
+  pill.classList.add('on');
+}
+addEventListener('resize',()=>movePill(false));
 addEventListener('hashchange',route);
 // 왼쪽 위 로고 = 홈 버튼: 어디서든 누르면 Home 맨 위로
 ['home-btn'].forEach(id=>$(id).addEventListener('click',()=>{if(location.hash==='#today'||!location.hash)scrollTo({top:0,behavior:'smooth'})}));
@@ -1425,6 +1442,6 @@ window.plannerConnect=a=>{
 };
 }
 </script>
-<script type="module" src="firebase.js?v=202612200636"></script>
+<script type="module" src="firebase.js?v=202612210025"></script>
 </body>
 </html>
