@@ -27,9 +27,10 @@ service cloud.firestore {
     }
 
     // 결혼 준비 등: 두 사람 모두 읽고 쓰기
+    // runs(Strava 기록)는 GitHub Action만 씀 → 앱에서는 읽기만. _private(Strava 연결 토큰)는 앱에서 읽기·쓰기 모두 금지.
     match /{col}/{id} {
-      allow read: if isUs();
-      allow write: if isUs() && !(col in ['comments', 'reactions', 'settings', 'events', 'todos']);
+      allow read: if isUs() && col != '_private';
+      allow write: if isUs() && !(col in ['comments', 'reactions', 'settings', 'events', 'todos', 'runs', '_private']);
     }
 
     // 일정·할 일: 올린 사람은 로그인 계정으로만 기록되고, 나중에 바꿀 수 없음

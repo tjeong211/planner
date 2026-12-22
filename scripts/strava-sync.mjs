@@ -53,7 +53,8 @@ async function place(ll, cache) {
 const st = (await stRef.get()).data() || {};
 const tok = await token(st);
 const cache = (await plRef.get()).data() || {};
-const after = st.last || 0;
+// 늦게 올라온 기록도 잡도록 3일 겹쳐서 다시 확인 (이미 있는 기록은 최고 기록 유지)
+const after = Math.max(0, (st.last || 0) - 3 * 86400);
 let page = 1, acts = [];
 while (!limited) {
   const list = await api(`/athlete/activities?after=${after}&per_page=100&page=${page}`, tok);
@@ -64,12 +65,12 @@ while (!limited) {
 }
 // 상세(최고 기록)가 아직 없는 러닝: 이전 실행에서 남은 것 + 새 것
 const pending = new Set(st.pending || []);
-let saved = 0, detailed = 0, last = after;
+let saved = 0, detailed = 0, last = st.last || 0;
 for (const a of acts) {
   const doc = toRun(a, null, await place(a.start_latlng, cache));
-  await db.doc('runs/' + doc.id).set(doc);
-  saved++;
-  if (isRun(a)) pending.add(doc.id);
+  const ref = db.doc('runs/' + doc.id);
+  if ((await ref.get()).exists) { delete doc.best; await ref.set(doc, { merge: true }); }
+  else { await ref.set(doc); saved++; if (isRun(a)) pending.add(doc.id); }
   last = Math.max(last, Math.floor(Date.parse(a.start_date) / 1000));
 }
 for (const id of [...pending]) {

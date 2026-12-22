@@ -47,6 +47,7 @@ header{background:var(--side);color:var(--sidetx)}
 .gear{min-height:38px;min-width:38px;border-radius:19px;border:1px solid #ffffff33;background:transparent;color:inherit;font-size:17px}
 .acct{font-size:13px;padding:0 12px}
 nav{display:flex;position:relative;isolation:isolate}
+nav a[hidden]{display:none!important}
 nav .pill{position:absolute;left:0;top:0;z-index:-1;border-radius:12px;background:var(--bg);opacity:0;pointer-events:none}
 nav .pill.on{opacity:1}
 @media(prefers-reduced-motion:no-preference){nav .pill.anim{transition:transform .38s cubic-bezier(.34,1.56,.64,1),width .38s cubic-bezier(.34,1.56,.64,1),height .38s cubic-bezier(.34,1.56,.64,1)}nav a{transition:color .2s}}
@@ -80,6 +81,31 @@ main{padding:28px 26px 64px}
 @media(max-width:600px){main{padding:20px 16px 40px}}
 section[data-view]{display:none}section[data-view].on{display:block}
 
+/* ---- Run ---- */
+.rgoals{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:14px}
+.rgoal .rbig{font-size:15px;color:var(--mute)}.rgoal .rbig b{font-size:34px;color:var(--ink);margin-right:2px}
+.rgoal .bar{background:var(--bg)}
+.rsub{margin-top:10px;display:flex;flex-direction:column;gap:2px}.rsub small,.rmeta{font-size:13px;color:var(--mute)}.rmeta{margin-top:6px}
+.rdone{color:var(--acc)}
+.rgform .rgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.rgform label{display:grid;gap:4px;font-size:14px}.rgform input{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg)}
+.rgact{display:flex;gap:8px;margin-top:12px}.rgform{margin-bottom:14px}
+.rcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:18px;align-items:start}
+.rwk{display:grid;grid-template-columns:62px 1fr auto;gap:4px 10px;align-items:center;padding:5px 0;font-size:14px}
+.rwk small{grid-column:2/4;color:var(--mute);font-size:12px;margin-top:-4px}
+.rwbar{height:8px;border-radius:4px;background:var(--bg);overflow:hidden}.rwbar i{display:block;height:100%;background:var(--acc2)}
+.rbest{display:grid;grid-template-columns:1fr 1fr;gap:12px}.rbest div{display:grid}.rbest b{font-size:22px}.rbest small{font-size:12px;color:var(--mute)}
+.rpl{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.rpl:last-child{border:0}.rpl small{color:var(--mute);white-space:nowrap}
+.rlisthead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 10px}.rlisthead h3{font-size:18px}
+.rmonth{margin-bottom:12px}.rmonth h3 small{font-weight:400;color:var(--mute);font-size:13px}
+.rrow{border-bottom:1px solid var(--line)}.rrow:last-child{border:0}
+.rrow summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:120px 1fr auto;gap:2px 12px;padding:10px 0;min-height:44px;align-items:center}
+.rrow summary::-webkit-details-marker{display:none}
+.rdate{font-size:13px;color:var(--mute)}.rname{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis}.rnum{font-size:14px;white-space:nowrap}
+.rplace{grid-column:2/4;font-size:12px;color:var(--mute)}.rplace:empty{display:none}
+.rmore{padding:0 0 12px;font-size:14px;color:var(--mute);display:grid;gap:6px}.rmore a{color:var(--acc);font-weight:600;min-height:32px;display:inline-flex;align-items:center}
+@media(max-width:600px){.rrow summary{grid-template-columns:1fr auto}.rdate{grid-column:1/3}.rplace{grid-column:1/3}.rgform .rgrid{grid-template-columns:1fr}}
+
 /* ---- common ---- */
 .head{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:18px}
 .head h2{font-size:clamp(28px,4.4vw,40px);margin-right:auto}
@@ -99,7 +125,7 @@ p.empty{padding:14px;border:1.5px dashed var(--line);border-radius:14px;text-ali
 .fab .ic{width:24px;height:24px;stroke-width:2.4}
 .fab:hover{transform:translateY(-2px) scale(1.03)}.fab:active{transform:scale(.97)}
 @media(max-width:899px){.fab{right:16px;bottom:calc(92px + env(safe-area-inset-bottom))}}
-body:has(section[data-view=wedding].on) .fab,body:has(section[data-view=todo].on) .fab{display:none}
+body:has(section[data-view=wedding].on) .fab,body:has(section[data-view=run].on) .fab,body:has(section[data-view=todo].on) .fab{display:none}
 .sels{display:flex;gap:8px;flex-wrap:wrap}
 .sel{position:relative;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mute)}
 .sel span{padding-left:4px}
@@ -596,7 +622,7 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
   </div>
   <nav aria-label="탭">
     <span class="pill" aria-hidden="true"></span>
-    <a href="#today"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5.5h4V20"/></svg><span>Home</span></a><a href="#calendar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg><span>Calendar</span></a><a href="#todo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12.5 3 3 5-6"/></svg><span>To-do</span></a><a href="#wedding"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/></svg><span>Wedding</span></a>
+    <a href="#today"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5.5h4V20"/></svg><span>Home</span></a><a href="#calendar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg><span>Calendar</span></a><a href="#todo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12.5 3 3 5-6"/></svg><span>To-do</span></a><a href="#wedding"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/></svg><span>Wedding</span></a><a href="#run" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="14.5" cy="4.5" r="2"/><path d="m9 21 2.5-5.5L14 17v4"/><path d="m6.5 11 3-3.5h4l2.5 3.5 3 .5"/><path d="M11.5 15.5 13 10"/><path d="M9.5 7.5 7 12.5H4"/></svg><span>Run</span></a>
   </nav>
 </header>
 <div id="app">
@@ -662,6 +688,9 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
 
   <!-- 5. 결혼 (wedding.js) -->
   <section data-view="wedding"><div id="w-root"></div></section>
+
+  <!-- 6. 러닝 (run.js, Justin만) -->
+  <section data-view="run"><div id="r-root"></div></section>
 
   <p class="sample" id="sample-note"></p>
 </main>
@@ -784,8 +813,9 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
   </form>
 </dialog>
 
-<script src="wedding.js?v=202612210025"></script>
-<script src="social.js?v=202612210025"></script>
+<script src="wedding.js?v=202612222104"></script>
+<script src="run.js?v=202612222104"></script>
+<script src="social.js?v=202612222104"></script>
 <script>
 {
 const NAMES={justin:'Justin',heeju:'Heeju',both:'우리'};
@@ -809,8 +839,8 @@ try{const old=k=>localStorage.getItem('planner.'+k);
   ['settings','me','calMode','wx','unsynced','events','todos','wdecisions','wtimeline','wcontacts','witems','wtasks','wbudget','wvendors','wguests','wnotes','comments','reactions','seen'].forEach(k=>localStorage.removeItem('planner.'+k))}catch{}
 window.plannerWipe=()=>ls.wipe();
 
-const W=window.Wedding,SO=window.Social;
-const COLS=['events','todos',...(W?W.cols:[]),...(SO?SO.cols:[])];
+const W=window.Wedding,SO=window.Social,RN=window.Run;
+const COLS=['events','todos',...(W?W.cols:[]),...(SO?SO.cols:[]),...(RN?RN.cols:[])];
 const S={};COLS.forEach(c=>S[c]=[]);
 const PRESETS=[
  {id:'terracotta',n:'크림 & 테라코타',side:'#3b2a22',stx:'#e6d6cb',bg:'#f7f1e8',band:'#f1dccb',card:'#fffaf4',ink:'#33261f',acc:'#c0643f',acctx:'#ffffff',j:'#4f74c8',h:'#d0607a',b:'#5d8f6e'},
@@ -1151,13 +1181,18 @@ function render0(){
   const av=$('me-av');av.hidden=false;av.className='me-av '+me;av.textContent=NAMES[me][0];av.title=(NAMES[me]||'')+(myEmail?' · '+myEmail:'');
   renderToday();renderCal();renderTodo();renderEvent();drawThread();
   W?.render(P);
+  // Run 탭은 Justin 계정에만 보임
+  const rl=document.querySelector('nav a[href="#run"]'),isJ=me==='justin';
+  if(rl&&rl.hidden===isJ){rl.hidden=!isJ;movePill(false)}
+  if(isJ)RN?.render(P);
+  else if(me&&location.hash==='#run')location.hash='today';
 }
 var localMode=false,setLoaded=false;const loadedCols=new Set();
 const P={S,ready:()=>db?setLoaded&&loadedCols.size===COLS.length:localMode,save:(c,i)=>save(c,i),remove:(c,i)=>remove(c,i),esc,uid,ymd,parse,label,NAMES,get SET(){return SET},saveSettings,status,me:()=>me,email:()=>myEmail,render:()=>render()};
 SO?.init(P);
 
 /* ---- routing ---- */
-const VIEWS=['today','calendar','todo','wedding'];
+const VIEWS=['today','calendar','todo','wedding','run'];
 function route(){
   const h=location.hash.slice(1),isEv=h.startsWith('event-');
   const v=isEv?'event':VIEWS.includes(h)?h:'today',navV=isEv?'calendar':v;
@@ -1459,6 +1494,6 @@ window.plannerConnect=a=>{
 };
 }
 </script>
-<script type="module" src="firebase.js?v=202612210025"></script>
+<script type="module" src="firebase.js?v=202612222104"></script>
 </body>
 </html>
