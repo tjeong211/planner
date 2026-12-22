@@ -111,6 +111,13 @@ section[data-view]{display:none}section[data-view].on{display:block}
 .rfchips button{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);font-size:15px;color:var(--ink)}
 .rfchips button[aria-pressed=true]{background:var(--acc2);color:var(--acctx);border-color:var(--acc2);font-weight:700}
 form.ed input.rfdur{font-variant-numeric:tabular-nums}
+.rffeel{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.rffeel button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:64px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:6px 2px;color:var(--mute)}
+.rffeel span{font-size:26px;line-height:1.1;filter:grayscale(.6);opacity:.75;transition:transform .15s}
+.rffeel small{font-size:11.5px;white-space:nowrap}
+.rffeel button[aria-pressed=true]{border:2px solid var(--acc2);background:color-mix(in srgb,var(--acc2) 10%,var(--card));color:var(--ink);font-weight:700}
+.rffeel button[aria-pressed=true] span{filter:none;opacity:1;transform:scale(1.15)}
+.rfeel{margin-left:4px;font-size:15px}
 .rfhint{font-size:12.5px;color:var(--mute);margin-top:-8px}
 .rfpace{font-size:14px;color:var(--acc);font-weight:600;margin-top:6px;min-height:20px}
 .rferr{color:#c0392b;font-size:14px}.rferr:empty{display:none}
@@ -859,6 +866,9 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
     <label>시간 (운동한 시간)<input name="dur" class="rfdur" inputmode="numeric" autocomplete="off" required placeholder="숫자만: 2640 → 26:40" aria-describedby="rf-durhint"></label>
     <p class="rfhint" id="rf-durhint">숫자만 치면 돼요 · 2640 → 26:40 · 10210 → 1:02:10</p>
     <p class="rfpace" id="rf-pace" aria-live="polite"></p>
+    <div class="rffield"><span class="tlab">어땠나요? <small class="opt">(선택 · 한 번 더 누르면 해제)</small></span>
+      <div class="rffeel" id="rf-feel" role="group" aria-label="얼마나 힘들었나요"><button type="button" data-rff="1" aria-label="너무 힘들었어요"><span aria-hidden="true">😫</span><small>너무 힘듦</small></button><button type="button" data-rff="2" aria-label="힘들었어요"><span aria-hidden="true">😣</span><small>힘듦</small></button><button type="button" data-rff="3" aria-label="보통이었어요"><span aria-hidden="true">😐</span><small>보통</small></button><button type="button" data-rff="4" aria-label="좋았어요"><span aria-hidden="true">🙂</span><small>좋음</small></button><button type="button" data-rff="5" aria-label="최고였어요"><span aria-hidden="true">😄</span><small>최고</small></button></div>
+      <input type="hidden" name="feel"></div>
     <label><span>이름 <small class="opt">(선택)</small></span><input name="name" placeholder="예: Evening Run" autocomplete="off"></label>
     <label><span>장소 <small class="opt">(선택)</small></span><input name="place" list="rf-places" placeholder="예: Compton Creek" autocomplete="off"><datalist id="rf-places"></datalist></label>
     <div class="times">
@@ -913,9 +923,9 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
   </form>
 </dialog>
 
-<script src="wedding.js?v=202612222153"></script>
-<script src="run.js?v=202612222153"></script>
-<script src="social.js?v=202612222153"></script>
+<script src="wedding.js?v=202612222155"></script>
+<script src="run.js?v=202612222155"></script>
+<script src="social.js?v=202612222155"></script>
 <script>
 {
 const NAMES={justin:'Justin',heeju:'Heeju',both:'우리'};
@@ -1593,6 +1603,6 @@ window.plannerConnect=a=>{
 };
 }
 </script>
-<script type="module" src="firebase.js?v=202612222153"></script>
+<script type="module" src="firebase.js?v=202612222155"></script>
 </body>
 </html>

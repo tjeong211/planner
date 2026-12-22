@@ -8,6 +8,8 @@ window.Run = (() => {
   const RUN = ['Run', 'TrailRun', 'VirtualRun'];
   const SPORT = { Run: '러닝', TrailRun: '트레일 러닝', VirtualRun: '트레드밀', Walk: '걷기', Hike: '하이킹', Ride: '자전거', Swim: '수영', WeightTraining: '근력', Workout: '운동', Yoga: '요가' };
   const PER = [['week', '이번 주'], ['month', '이번 달'], ['year', '올해']];
+  // 느낌 1(너무 힘듦) ~ 5(최고)
+  const FEEL = { 1: ['😫', '너무 힘듦'], 2: ['😣', '힘듦'], 3: ['😐', '보통'], 4: ['🙂', '좋음'], 5: ['😄', '최고'] };
   let P, root, bound = false, filter = 'run', editing = false, who = '';
 
   const isRun = r => RUN.includes(r.sport);
@@ -105,7 +107,7 @@ window.Run = (() => {
     const pl = {}; for (const r of pr) { const k = r.place || '장소 없음'; (pl[k] ||= { name: k, km: 0, n: 0 }).km += km(r.dist); pl[k].n++; }
     let places = Object.values(pl).sort((a, b) => b.km - a.km);
     if (places.length > 6) { const rest = places.slice(5); places = [...places.slice(0, 5), { name: '기타', km: rest.reduce((a, x) => a + x.km, 0), n: rest.reduce((a, x) => a + x.n, 0) }]; }
-    const pts = pr.slice().sort((a, b) => (a.date + (a.start || '')).localeCompare(b.date + (b.start || ''))).map(r => ({ date: r.date, name: r.name, p: paceOf(r.moving, r.dist), km: km(r.dist) })).filter(x => x.p);
+    const pts = pr.slice().sort((a, b) => (a.date + (a.start || '')).localeCompare(b.date + (b.start || ''))).map(r => ({ date: r.date, name: r.name, feel: r.feel, p: paceOf(r.moving, r.dist), km: km(r.dist) })).filter(x => x.p);
     pts.forEach((x, i) => { const w = pts.slice(Math.max(0, i - 4), i + 1); x.avg = w.reduce((a, y) => a + y.p, 0) / w.length; });
     return { bs, tot, ctot, cpace, mon, lmon, months, dow, places, pts, start: bs[0].s };
   }
@@ -176,7 +178,7 @@ window.Run = (() => {
         <section class="card rcard"><h3>최근 기록<span class="filters rsm"><button data-rfilter="run" aria-pressed="${filter === 'run'}">러닝</button><button data-rfilter="all" aria-pressed="${filter === 'all'}">전체</button></span></h3>
           ${recent.length ? `<div class="rtw"><table class="rtbl"><thead><tr><th>날짜</th><th>기록</th><th class="num">거리</th><th class="num hide-s">시간</th><th class="num">페이스</th><th class="hide-s">장소</th></tr></thead><tbody>
           ${recent.map(r => { const sp = SPORT[r.sport] || r.sport || '운동', act = r.manual ? 'data-redit' : okUrl(r.url) ? 'data-rurl' : '';
-            return `<tr ${act ? `${act}="${esc(act === 'data-rurl' ? okUrl(r.url) : r.id)}" tabindex="0"` : ''}><td>${esc(+r.date.slice(5, 7) + '/' + +r.date.slice(8))}</td><td><b>${esc(r.name || sp)}</b>${isRun(r) ? '' : ` <small class="wpart">${esc(sp)}</small>`}${r.memo ? `<small class="rmemo2">${esc(r.memo)}</small>` : ''}</td>
+            return `<tr ${act ? `${act}="${esc(act === 'data-rurl' ? okUrl(r.url) : r.id)}" tabindex="0"` : ''}><td>${esc(+r.date.slice(5, 7) + '/' + +r.date.slice(8))}</td><td><b>${esc(r.name || sp)}</b>${FEEL[r.feel] ? `<span class="rfeel" title="${FEEL[r.feel][1]}" aria-label="느낌: ${FEEL[r.feel][1]}">${FEEL[r.feel][0]}</span>` : ''}${isRun(r) ? '' : ` <small class="wpart">${esc(sp)}</small>`}${r.memo ? `<small class="rmemo2">${esc(r.memo)}</small>` : ''}</td>
               <td class="num">${f1(km(r.dist))}km</td><td class="num hide-s">${dur(r.moving)}</td><td class="num">${isRun(r) || !r.moving ? pace(paceOf(r.moving, r.dist)).replace('/km', '') : f1(km(r.dist) / (r.moving / 3600)) + 'km/h'}</td><td class="hide-s">${esc(r.place || '')}</td></tr>`; }).join('')}
           </tbody></table></div>${nAll > 8 ? `<button class="ghost rmorebtn" data-rall>${showAll ? '접기' : `전체 보기 (${nAll})`}</button>` : ''}<p class="rnote">줄을 누르면 수정할 수 있어요</p>` : '<p class="empty">기록이 없어요</p>'}</section>
       </div><div class="rcol">
@@ -252,7 +254,7 @@ window.Run = (() => {
   // 툴팁: 값이 먼저, 이름은 뒤 (textContent로만 넣음)
   function tipRows(kind, i) {
     if (kind === 'dist') { const b = cur.bs[i]; return [b.full, [f1(b.km) + 'km', `${b.n}회`, 'lb'], ...(compare ? [[b.cok ? f1(b.c.km) + 'km' : '기록 없음', period === 1 ? '그 전 30일' : '1년 전', 'lc']] : [])]; }
-    if (kind === 'pace') { const x = cur.pts[i]; return [dlabel(x.date) + (x.name ? ' · ' + x.name : ''), [pace(x.p), f1(x.km) + 'km', 'ld'], [pace(x.avg), '최근 5회 평균', 'la']]; }
+    if (kind === 'pace') { const x = cur.pts[i]; return [dlabel(x.date) + (x.name ? ' · ' + x.name : '') + (FEEL[x.feel] ? ' ' + FEEL[x.feel][0] : ''), [pace(x.p), f1(x.km) + 'km', 'ld'], [pace(x.avg), '최근 5회 평균', 'la']]; }
     const d = cur.dow[i]; return [d.lab + '요일', [f1(d.km) + 'km', `${d.n}회`, 'lb']];
   }
   function showTip(el, hit, ev) {
@@ -354,7 +356,9 @@ window.Run = (() => {
   const secToDigits = t => { const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), x = t % 60; return h ? `${h}${two(m)}${two(x)}` : `${m}${two(x)}`; };
   // 날짜·시작 버튼 표시 맞추기
   function syncChips() {
-    const f = $('run-form'), E = f.elements, today = P.ymd(new Date()), dv = E.date.value;
+    const f = $('run-form'), E = f.elements;
+    $('rf-feel').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.rff === E.feel.value)));
+    const today = P.ymd(new Date()), dv = E.date.value;
     const off = [0, 1, 2].find(n => addDays(today, -n) === dv);
     $('rf-dates').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.rfd === 'pick' ? off == null && !!dv : +b.dataset.rfd === off)));
     $('rf-datel').textContent = dv ? dlabel(dv) : '';
@@ -379,6 +383,7 @@ window.Run = (() => {
     E.start.value = x?.start || ''; E.sport.value = x?.sport || 'Run';
     E.km.value = x?.dist ? String(Math.round(x.dist / 10) / 100) : '';
     E.dur.value = x?.moving ? fmtDur(secToDigits(x.moving)) : '';
+    E.feel.value = FEEL[x?.feel] ? String(x.feel) : '';
     E.name.value = x?.name || ''; E.place.value = x?.place || ''; E.hr.value = x?.hr || ''; E.elev.value = x?.elev ?? ''; E.url.value = x?.url || ''; E.memo.value = x?.memo || '';
     const all = [...(P.S.runlog || []), ...(P.S.runs || [])].map(r => r.place).filter(Boolean);
     $('rf-places').innerHTML = [...new Set(all)].slice(0, 30).map(p => `<option value="${esc(p)}">`).join('');
@@ -395,7 +400,8 @@ window.Run = (() => {
       showPace();
     });
     f.addEventListener('click', ev => {
-      const E = f.elements, d = ev.target.closest('[data-rfd]'), st = ev.target.closest('[data-rfs]');
+      const E = f.elements, d = ev.target.closest('[data-rfd]'), st = ev.target.closest('[data-rfs]'), fe = ev.target.closest('[data-rff]');
+      if (fe) { E.feel.value = E.feel.value === fe.dataset.rff ? '' : fe.dataset.rff; syncChips(); }
       if (d) {
         if (d.dataset.rfd === 'pick') { E.date.__open = true; syncChips(); E.date.hidden = false; E.date.focus(); E.date.showPicker?.(); }
         else { E.date.__open = false; E.date.value = addDays(P.ymd(new Date()), -d.dataset.rfd); syncChips(); }
@@ -424,7 +430,7 @@ window.Run = (() => {
       const sp = E.sport.value;
       const doc = { id: editId || 'm-' + P.uid(), owner: E.owner.value === 'heeju' ? 'heeju' : 'justin', name: E.name.value.trim() || (SPORT[sp] || '운동'), sport: sp, date: E.date.value, start: E.start.value || '',
         dist: Math.round(kmv * 1000), moving: sec, elapsed: sec, elev: E.elev.value === '' ? null : Math.max(0, parseInt(E.elev.value, 10) || 0),
-        hr: num(E.hr.value), maxhr: old?.maxhr ?? null, cad: old?.cad ?? null, place: E.place.value.trim(), best: {}, url, memo: E.memo.value.trim(),
+        hr: num(E.hr.value), maxhr: old?.maxhr ?? null, cad: old?.cad ?? null, place: E.place.value.trim(), best: {}, url, memo: E.memo.value.trim(), feel: FEEL[E.feel.value] ? +E.feel.value : null,
         by: old?.by || P.me() || '', at: old?.at || Date.now() };
       P.save('runlog', doc);
       who = doc.owner; $('run-dlg').close(); P.render();
