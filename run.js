@@ -6,7 +6,7 @@
 window.Run = (() => {
   const cols = ['runs', 'runcfg', 'runlog'];
   const RUN = ['Run', 'TrailRun', 'TrackRun', 'VirtualRun'];
-  // 기록 추가 목록: 스트릿/트레일/랩 러닝, 축구, 산책, Gym (나머지는 예전·Strava 기록 표시용)
+  // 기록 추가 목록: 스트릿/트레일/랩 러닝, 축구, 산책 (나머지는 예전·Strava 기록 표시용)
   const PACED = [...RUN, 'Walk', 'Hike'];
   const SPORT = { Run: '스트릿 러닝', TrackRun: '랩 러닝', Soccer: '축구', TrailRun: '트레일 러닝', VirtualRun: '트레드밀', Walk: '산책', Hike: '하이킹', Ride: '자전거', Swim: '수영', WeightTraining: 'Gym', Workout: '운동', Yoga: '요가' };
   const PER = [['week', '이번 주'], ['month', '이번 달'], ['year', '올해']];
