@@ -5,8 +5,10 @@
    index.html 의 공용 도구(window.P)를 사용한다. */
 window.Run = (() => {
   const cols = ['runs', 'runcfg', 'runlog'];
-  const RUN = ['Run', 'TrailRun', 'VirtualRun'];
-  const SPORT = { Run: '러닝', TrailRun: '트레일 러닝', VirtualRun: '트레드밀', Walk: '걷기', Hike: '하이킹', Ride: '자전거', Swim: '수영', WeightTraining: '근력', Workout: '운동', Yoga: '요가' };
+  const RUN = ['Run', 'TrailRun', 'TrackRun', 'VirtualRun'];
+  // 기록 추가 목록: 스트릿/트레일/랩 러닝, 축구, 산책, Gym (나머지는 예전·Strava 기록 표시용)
+  const PACED = [...RUN, 'Walk', 'Hike'];
+  const SPORT = { Run: '스트릿 러닝', TrackRun: '랩 러닝', Soccer: '축구', TrailRun: '트레일 러닝', VirtualRun: '트레드밀', Walk: '산책', Hike: '하이킹', Ride: '자전거', Swim: '수영', WeightTraining: 'Gym', Workout: '운동', Yoga: '요가' };
   const PER = [['week', '이번 주'], ['month', '이번 달'], ['year', '올해']];
   // 느낌 1(너무 힘듦) ~ 5(최고)
   const FEEL = { 1: ['😫', '너무 힘듦'], 2: ['😣', '힘듦'], 3: ['😐', '보통'], 4: ['🙂', '좋음'], 5: ['😄', '최고'] };
@@ -178,8 +180,8 @@ window.Run = (() => {
         <section class="card rcard"><h3>최근 기록<span class="filters rsm"><button data-rfilter="run" aria-pressed="${filter === 'run'}">러닝</button><button data-rfilter="all" aria-pressed="${filter === 'all'}">전체</button></span></h3>
           ${recent.length ? `<div class="rtw"><table class="rtbl"><thead><tr><th>날짜</th><th>기록</th><th class="num">거리</th><th class="num hide-s">시간</th><th class="num">페이스</th><th class="hide-s">장소</th></tr></thead><tbody>
           ${recent.map(r => { const sp = SPORT[r.sport] || r.sport || '운동', act = r.manual ? 'data-redit' : okUrl(r.url) ? 'data-rurl' : '';
-            return `<tr ${act ? `${act}="${esc(act === 'data-rurl' ? okUrl(r.url) : r.id)}" tabindex="0"` : ''}><td>${esc(+r.date.slice(5, 7) + '/' + +r.date.slice(8))}</td><td><b>${esc(r.name || sp)}</b>${FEEL[r.feel] ? `<span class="rfeel" title="${FEEL[r.feel][1]}" aria-label="느낌: ${FEEL[r.feel][1]}">${FEEL[r.feel][0]}</span>` : ''}${isRun(r) ? '' : ` <small class="wpart">${esc(sp)}</small>`}${r.memo ? `<small class="rmemo2">${esc(r.memo)}</small>` : ''}</td>
-              <td class="num">${f1(km(r.dist))}km</td><td class="num hide-s">${dur(r.moving)}</td><td class="num">${isRun(r) || !r.moving ? pace(paceOf(r.moving, r.dist)).replace('/km', '') : f1(km(r.dist) / (r.moving / 3600)) + 'km/h'}</td><td class="hide-s">${esc(r.place || '')}</td></tr>`; }).join('')}
+            return `<tr ${act ? `${act}="${esc(act === 'data-rurl' ? okUrl(r.url) : r.id)}" tabindex="0"` : ''}><td>${esc(+r.date.slice(5, 7) + '/' + +r.date.slice(8))}</td><td><b>${esc(r.name || sp)}</b>${FEEL[r.feel] ? `<span class="rfeel" title="${FEEL[r.feel][1]}" aria-label="느낌: ${FEEL[r.feel][1]}">${FEEL[r.feel][0]}</span>` : ''}${isRun(r) || (r.name || sp) === sp ? '' : ` <small class="wpart">${esc(sp)}</small>`}${r.memo ? `<small class="rmemo2">${esc(r.memo)}</small>` : ''}</td>
+              <td class="num">${r.dist ? f1(km(r.dist)) + 'km' : '—'}</td><td class="num hide-s">${dur(r.moving)}</td><td class="num">${!r.dist || !r.moving ? '—' : PACED.includes(r.sport) ? pace(paceOf(r.moving, r.dist)).replace('/km', '') : f1(km(r.dist) / (r.moving / 3600)) + 'km/h'}</td><td class="hide-s">${esc(r.place || '')}</td></tr>`; }).join('')}
           </tbody></table></div>${nAll > 8 ? `<button class="ghost rmorebtn" data-rall>${showAll ? '접기' : `전체 보기 (${nAll})`}</button>` : ''}<p class="rnote">줄을 누르면 수정할 수 있어요</p>` : '<p class="empty">기록이 없어요</p>'}</section>
       </div><div class="rcol">
         <section class="card rcard"><h3>장소별 · ${PNAME[period]}</h3>
@@ -355,6 +357,11 @@ window.Run = (() => {
   }
   const secToDigits = t => { const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), x = t % 60; return h ? `${h}${two(m)}${two(x)}` : `${m}${two(x)}`; };
   // 날짜·시작 버튼 표시 맞추기
+  // 러닝만 거리 필수, 축구·산책·Gym은 선택
+  function syncKm() {
+    const E = $('run-form').elements, need = RUN.includes(E.sport.value);
+    E.km.required = need; $('rf-kml').innerHTML = need ? '거리 (km)' : '거리 (km) <small class="opt">(선택)</small>';
+  }
   function syncChips() {
     const f = $('run-form'), E = f.elements;
     $('rf-feel').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.rff === E.feel.value)));
@@ -370,7 +377,8 @@ window.Run = (() => {
   function showPace() {
     const f = $('run-form'), kmv = parseKm(f.elements.km.value), sec = formSecs(f), sp = f.elements.sport.value;
     if (sec < 0) { $('rf-pace').textContent = '분·초는 59까지 넣을 수 있어요'; return; }
-    $('rf-pace').textContent = kmv && sec ? (RUN.includes(sp) || sp === 'Walk' || sp === 'Hike' ? `페이스 ${pace(sec / kmv)}` : `평균 ${f1(kmv / (sec / 3600))}km/h`) : '';
+    syncKm();
+    $('rf-pace').textContent = kmv && sec ? (PACED.includes(sp) ? `페이스 ${pace(sec / kmv)}` : `평균 ${f1(kmv / (sec / 3600))}km/h`) : '';
   }
   function openForm(x) {
     const f = $('run-form'); if (!f) return;
@@ -380,7 +388,11 @@ window.Run = (() => {
     const E = f.elements;
     E.owner.value = x?.owner || x?.by || who || 'justin';
     E.date.value = x?.date || P.ymd(new Date()); E.date.__open = false; E.start.__open = false;
-    E.start.value = x?.start || ''; E.sport.value = x?.sport || 'Run';
+    E.start.value = x?.start || ''; const spv = x?.sport || 'Run';
+    E.sport.querySelectorAll('option[data-old]').forEach(o => o.remove());
+    // 예전 종류(트레드밀 등)로 저장된 기록을 고칠 때는 그 종류를 잠깐 목록에 넣어 둠
+    if (![...E.sport.options].some(o => o.value === spv)) { const o = new Option(SPORT[spv] || spv, spv); o.dataset.old = '1'; E.sport.add(o); }
+    E.sport.value = spv;
     E.km.value = x?.dist ? String(Math.round(x.dist / 10) / 100) : '';
     E.dur.value = x?.moving ? fmtDur(secToDigits(x.moving)) : '';
     E.feel.value = FEEL[x?.feel] ? String(x.feel) : '';
@@ -420,7 +432,7 @@ window.Run = (() => {
       ev.preventDefault();
       const E = f.elements, kmv = parseKm(E.km.value), sec = formSecs(f), err = $('rf-err');
       if (!E.date.value) { err.textContent = '날짜를 골라 주세요.'; return; }
-      if (!kmv) { err.textContent = '거리를 km로 넣어 주세요. 예: 5.02'; E.km.focus(); return; }
+      if (!kmv && RUN.includes(E.sport.value)) { err.textContent = '거리를 km로 넣어 주세요. 예: 5.02'; E.km.focus(); return; }
       if (!sec) { err.textContent = '운동한 시간을 넣어 주세요. 예: 2640 → 26:40'; E.dur.focus(); return; }
       if (sec < 0) { err.textContent = '분·초는 59까지 넣을 수 있어요. 예: 1:05:30'; E.dur.focus(); return; }
       const url = E.url.value.trim();
@@ -429,7 +441,7 @@ window.Run = (() => {
       const num = v => { const n = parseInt(v, 10); return n > 0 ? n : null; };
       const sp = E.sport.value;
       const doc = { id: editId || 'm-' + P.uid(), owner: E.owner.value === 'heeju' ? 'heeju' : 'justin', name: E.name.value.trim() || (SPORT[sp] || '운동'), sport: sp, date: E.date.value, start: E.start.value || '',
-        dist: Math.round(kmv * 1000), moving: sec, elapsed: sec, elev: E.elev.value === '' ? null : Math.max(0, parseInt(E.elev.value, 10) || 0),
+        dist: Math.round((kmv || 0) * 1000), moving: sec, elapsed: sec, elev: E.elev.value === '' ? null : Math.max(0, parseInt(E.elev.value, 10) || 0),
         hr: num(E.hr.value), maxhr: old?.maxhr ?? null, cad: old?.cad ?? null, place: E.place.value.trim(), best: {}, url, memo: E.memo.value.trim(), feel: FEEL[E.feel.value] ? +E.feel.value : null,
         by: old?.by || P.me() || '', at: old?.at || Date.now() };
       P.save('runlog', doc);
