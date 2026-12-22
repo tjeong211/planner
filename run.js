@@ -342,9 +342,30 @@ window.Run = (() => {
   let editId = '';
   const $ = id => document.getElementById(id);
   function parseKm(v) { const n = parseFloat(String(v || '').replace(',', '.')); return n > 0 && n < 1000 ? n : 0; }
-  function formSecs(f) { const n = k => Math.max(0, parseInt(f.elements[k].value, 10) || 0); return n('h') * 3600 + Math.min(59, n('m')) * 60 + Math.min(59, n('s')); }
+  // 시간: 숫자만 받아 오른쪽부터 초·분·시 (2640 → 26:40, 10210 → 1:02:10). 초·분이 60 이상이면 -1
+  const durDigits = v => String(v || '').replace(/\D/g, '').replace(/^0+(?=\d{3})/, '').slice(0, 6);
+  function fmtDur(v) { const d = durDigits(v); if (d.length <= 2) return d; if (d.length <= 4) return d.slice(0, -2) + ':' + d.slice(-2); return d.slice(0, -4) + ':' + d.slice(-4, -2) + ':' + d.slice(-2); }
+  function formSecs(f) {
+    const d = durDigits(f.elements.dur.value); if (!d) return 0;
+    const sec = +d.slice(-2), min = d.length > 2 ? +d.slice(-4, -2) : 0, hr = d.length > 4 ? +d.slice(0, -4) : 0;
+    if (sec > 59 || (hr && min > 59)) return -1;
+    return hr * 3600 + min * 60 + sec;
+  }
+  const secToDigits = t => { const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), x = t % 60; return h ? `${h}${two(m)}${two(x)}` : `${m}${two(x)}`; };
+  // 날짜·시작 버튼 표시 맞추기
+  function syncChips() {
+    const f = $('run-form'), E = f.elements, today = P.ymd(new Date()), dv = E.date.value;
+    const off = [0, 1, 2].find(n => addDays(today, -n) === dv);
+    $('rf-dates').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.rfd === 'pick' ? off == null && !!dv : +b.dataset.rfd === off)));
+    $('rf-datel').textContent = dv ? dlabel(dv) : '';
+    E.date.hidden = !(off == null && dv) && !E.date.__open;
+    const sv = E.start.value, preset = ['07:00', '12:00', '18:00'].includes(sv) && !E.start.__open;
+    $('rf-starts').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.rfs === 'pick' ? !!sv && !preset || !!E.start.__open : preset && b.dataset.rfs === sv)));
+    E.start.hidden = !(E.start.__open || (sv && !preset));
+  }
   function showPace() {
     const f = $('run-form'), kmv = parseKm(f.elements.km.value), sec = formSecs(f), sp = f.elements.sport.value;
+    if (sec < 0) { $('rf-pace').textContent = '분·초는 59까지 넣을 수 있어요'; return; }
     $('rf-pace').textContent = kmv && sec ? (RUN.includes(sp) || sp === 'Walk' || sp === 'Hike' ? `페이스 ${pace(sec / kmv)}` : `평균 ${f1(kmv / (sec / 3600))}km/h`) : '';
   }
   function openForm(x) {
@@ -354,21 +375,36 @@ window.Run = (() => {
     $('rf-del').hidden = !x;
     const E = f.elements;
     E.owner.value = x?.owner || x?.by || who || 'justin';
-    E.date.value = x?.date || P.ymd(new Date());
+    E.date.value = x?.date || P.ymd(new Date()); E.date.__open = false; E.start.__open = false;
     E.start.value = x?.start || ''; E.sport.value = x?.sport || 'Run';
     E.km.value = x?.dist ? String(Math.round(x.dist / 10) / 100) : '';
-    const t = x?.moving || 0; E.h.value = t ? Math.floor(t / 3600) || '' : ''; E.m.value = t ? Math.floor(t % 3600 / 60) : ''; E.s.value = t ? t % 60 : '';
+    E.dur.value = x?.moving ? fmtDur(secToDigits(x.moving)) : '';
     E.name.value = x?.name || ''; E.place.value = x?.place || ''; E.hr.value = x?.hr || ''; E.elev.value = x?.elev ?? ''; E.url.value = x?.url || ''; E.memo.value = x?.memo || '';
     const all = [...(P.S.runlog || []), ...(P.S.runs || [])].map(r => r.place).filter(Boolean);
     $('rf-places').innerHTML = [...new Set(all)].slice(0, 30).map(p => `<option value="${esc(p)}">`).join('');
-    showPace();
+    syncChips(); showPace();
     $('run-dlg').showModal();
     if (!x) E.km.focus();
   }
   let formBound = false;
   function bindForm() {
     const f = $('run-form'); if (!f || formBound) return; formBound = true;
-    f.addEventListener('input', showPace);
+    f.addEventListener('input', ev => {
+      if (ev.target.name === 'dur') { const el = ev.target, v = fmtDur(el.value); if (el.value !== v) el.value = v; }
+      if (ev.target.name === 'date' || ev.target.name === 'start') syncChips();
+      showPace();
+    });
+    f.addEventListener('click', ev => {
+      const E = f.elements, d = ev.target.closest('[data-rfd]'), st = ev.target.closest('[data-rfs]');
+      if (d) {
+        if (d.dataset.rfd === 'pick') { E.date.__open = true; syncChips(); E.date.hidden = false; E.date.focus(); E.date.showPicker?.(); }
+        else { E.date.__open = false; E.date.value = addDays(P.ymd(new Date()), -d.dataset.rfd); syncChips(); }
+      }
+      if (st) {
+        if (st.dataset.rfs === 'pick') { E.start.__open = true; if (['07:00', '12:00', '18:00'].includes(E.start.value)) E.start.value = ''; syncChips(); E.start.focus(); E.start.showPicker?.(); }
+        else { const same = E.start.value === st.dataset.rfs && !E.start.__open; E.start.__open = false; E.start.value = same ? '' : st.dataset.rfs; syncChips(); }
+      }
+    });
     $('rf-cancel').onclick = () => $('run-dlg').close();
     $('rf-del').onclick = () => {
       if (!editId || !confirm('이 기록을 지울까요?')) return;
@@ -379,7 +415,8 @@ window.Run = (() => {
       const E = f.elements, kmv = parseKm(E.km.value), sec = formSecs(f), err = $('rf-err');
       if (!E.date.value) { err.textContent = '날짜를 골라 주세요.'; return; }
       if (!kmv) { err.textContent = '거리를 km로 넣어 주세요. 예: 5.02'; E.km.focus(); return; }
-      if (!sec) { err.textContent = '운동한 시간을 넣어 주세요.'; E.m.focus(); return; }
+      if (!sec) { err.textContent = '운동한 시간을 넣어 주세요. 예: 2640 → 26:40'; E.dur.focus(); return; }
+      if (sec < 0) { err.textContent = '분·초는 59까지 넣을 수 있어요. 예: 1:05:30'; E.dur.focus(); return; }
       const url = E.url.value.trim();
       if (url && !okUrl(url)) { err.textContent = 'Strava 링크는 https:// 로 시작하는 주소만 넣을 수 있어요.'; E.url.focus(); return; }
       const old = (P.S.runlog || []).find(x => x.id === editId);
