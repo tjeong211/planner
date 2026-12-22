@@ -1,12 +1,14 @@
-/* Run 탭: Strava 기록(runs, GitHub Action이 저장) + 목표(runcfg/goals)
+/* Run 탭: 직접 넣은 기록(runlog) + Strava 자동 기록(runs, GitHub Action이 저장, 지금은 안 씀) + 목표(runcfg/goals)
+   runlog/{id}: runs와 같은 모양 + { owner(뛴 사람: justin/heeju), memo, by, at }.
+   목표는 사람마다 runcfg/goals-justin, runcfg/goals-heeju (예전 runcfg/goals = Justin). Strava 기록(runs)은 Justin 것. 5K·10K·하프 최고 기록은 거리가 그 근처인 기록으로 화면에서 계산
    runs/{id}: { name, sport, date, start, dist(m), moving(s), elapsed(s), elev, hr, maxhr, cad, place, best{5K,10K,Half}, url }
    index.html 의 공용 도구(window.P)를 사용한다. */
 window.Run = (() => {
-  const cols = ['runs', 'runcfg'];
+  const cols = ['runs', 'runcfg', 'runlog'];
   const RUN = ['Run', 'TrailRun', 'VirtualRun'];
   const SPORT = { Run: '러닝', TrailRun: '트레일 러닝', VirtualRun: '트레드밀', Walk: '걷기', Hike: '하이킹', Ride: '자전거', Swim: '수영', WeightTraining: '근력', Workout: '운동', Yoga: '요가' };
   const PER = [['week', '이번 주'], ['month', '이번 달'], ['year', '올해']];
-  let P, root, bound = false, filter = 'run', editing = false;
+  let P, root, bound = false, filter = 'run', editing = false, who = '';
 
   const isRun = r => RUN.includes(r.sport);
   const km = m => (m || 0) / 1000;
@@ -64,7 +66,17 @@ window.Run = (() => {
     return Object.values(m).sort((a, b) => b.n - a.n || b.d - a.d).slice(0, 6);
   }
 
+  // 직접 넣은 기록: 거리가 5K/10K/하프 근처(0~4% 더 김)면 그 페이스로 환산한 시간을 최고 기록 후보로
+  const NEAR = [['5K', 5000], ['10K', 10000], ['Half', 21097.5]];
+  function derive(r) {
+    if (r.best && Object.keys(r.best).length) return r;
+    const best = {};
+    if (isRun(r) && r.dist && r.moving) for (const [k, d] of NEAR) if (r.dist >= d && r.dist <= d * 1.04) best[k] = Math.round(r.moving * d / r.dist);
+    return { ...r, best };
+  }
+  const okUrl = u => (/^https:\/\/[^\s"<>]+$/.test(u || '') ? u : '');
   const esc = s => P.esc(String(s ?? ''));
+  const goalsOf = p => { const c = P.S.runcfg || []; return c.find(x => x.id === 'goals-' + p) || (p === 'justin' && c.find(x => x.id === 'goals')) || {}; };
   const dlabel = s => (P.label ? P.label(s) : s);
 
   function goalCard([per, name], g) {
@@ -95,21 +107,27 @@ window.Run = (() => {
       <span class="rname">${esc(r.name || sp)}${isRun(r) ? '' : ` <small class="wpart">${esc(sp)}</small>`}</span>
       <span class="rnum"><b>${f1(km(r.dist))}km</b> · ${dur(r.moving)} · ${isRun(r) || !r.moving ? pace(p) : f1(km(r.dist) / (r.moving / 3600)) + 'km/h'}</span>
       <span class="rplace">${esc(r.place || '')}</span></summary>
-      <div class="rmore">${extra.length ? `<p>${extra.map(esc).join(' · ')}</p>` : ''}${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">Strava에서 보기 ↗</a>` : ''}</div></details>`;
+      <div class="rmore">${extra.length ? `<p>${extra.map(esc).join(' · ')}</p>` : ''}${r.memo ? `<p class="rmemo">${esc(r.memo)}</p>` : ''}
+        <div class="rgact">${okUrl(r.url) ? `<a href="${esc(okUrl(r.url))}" target="_blank" rel="noopener">Strava에서 보기 ↗</a>` : ''}${r.manual ? `<button type="button" class="ghost" data-redit="${esc(r.id)}">수정</button>` : ''}</div></div></details>`;
   }
 
   function render(p) {
     P = p; root = document.getElementById('r-root'); if (!root) return;
-    const runs = [...(P.S.runs || [])].sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start));
-    const goals = (P.S.runcfg || []).find(x => x.id === 'goals') || {};
+    if (!who) who = P.me() === 'heeju' ? 'heeju' : 'justin';
+    const runs = [...(P.S.runs || []).map(x => ({ ...x, owner: 'justin' })), ...(P.S.runlog || []).map(x => ({ ...x, owner: x.owner || x.by || 'justin', manual: true }))]
+      .filter(x => x.owner === who).map(derive)
+      .sort((a, b) => (b.date + (b.start || '')).localeCompare(a.date + (a.start || '')));
+    const goals = goalsOf(who);
     const today = P.ymd(new Date());
     const g = goalStats(runs, goals, today);
-    let h = `<div class="head"><div><h2>Run</h2><p>Strava 기록 · 몇 시간마다 자동으로 들어와요</p></div>
-      ${editing ? '' : '<button class="ghost" data-rgedit>목표 수정</button>'}</div>`;
+    let h = `<div class="head"><div><h2>Run</h2><p>뛰고 나서 기록을 넣으면 목표·페이스가 정리돼요</p></div>
+
+      ${editing ? '' : '<button class="ghost" data-rgedit>목표 수정</button>'}<button class="btn" data-radd>+ 기록 추가</button></div>
+      <div class="filters rperson" role="group" aria-label="누구 기록">${['justin', 'heeju'].map(p => `<button type="button" data-rwho="${p}" aria-pressed="${who === p}">${esc(P.NAMES[p] || p)}</button>`).join('')}</div>`;
     h += editing ? goalForm(goals) : '';
     h += `<div class="rgoals">${PER.map(x => goalCard(x, g[x[0]])).join('')}</div>`;
     if (!runs.length) {
-      root.innerHTML = h + '<p class="empty">아직 기록이 없어요. Strava 연결(처음 한 번)이 끝나면 몇 시간 안에 여기에 나타나요.</p>';
+      root.innerHTML = h + '<p class="empty">아직 기록이 없어요. 오른쪽 위 "+ 기록 추가"로 첫 기록을 넣어 보세요.</p>';
       if (!bound) bind();
       return;
     }
@@ -140,16 +158,76 @@ window.Run = (() => {
       const t = ev.target;
       if (t.closest('[data-rgedit]')) { editing = true; P.render(); root.querySelector('[data-rgform] input')?.focus(); return; }
       if (t.closest('[data-rgcancel]')) { editing = false; P.render(); return; }
-      const f = t.closest('[data-rfilter]'); if (f) { filter = f.dataset.rfilter; P.render(); }
+      const f = t.closest('[data-rfilter]'); if (f) { filter = f.dataset.rfilter; P.render(); return; }
+      const w = t.closest('[data-rwho]'); if (w) { who = w.dataset.rwho; editing = false; P.render(); return; }
+      if (t.closest('[data-radd]')) { openForm(null); return; }
+      const ed = t.closest('[data-redit]'); if (ed) openForm((P.S.runlog || []).find(x => x.id === ed.dataset.redit));
     });
+    bindForm();
     root.addEventListener('submit', ev => {
       const f = ev.target.closest('[data-rgform]'); if (!f) return;
       ev.preventDefault();
       const v = k => { const n = parseFloat(f.elements[k].value); return n > 0 ? Math.round(n * 10) / 10 : 0; };
-      P.save('runcfg', { id: 'goals', week: v('week'), month: v('month'), year: v('year'), at: Date.now() });
+      P.save('runcfg', { id: 'goals-' + who, week: v('week'), month: v('month'), year: v('year'), at: Date.now() });
       editing = false; P.render();
     });
   }
 
-  return { cols, render, goalStats };
+  /* ---- 기록 추가/수정 팝업 (index.html 의 #run-dlg) ---- */
+  let editId = '';
+  const $ = id => document.getElementById(id);
+  function parseKm(v) { const n = parseFloat(String(v || '').replace(',', '.')); return n > 0 && n < 1000 ? n : 0; }
+  function formSecs(f) { const n = k => Math.max(0, parseInt(f.elements[k].value, 10) || 0); return n('h') * 3600 + Math.min(59, n('m')) * 60 + Math.min(59, n('s')); }
+  function showPace() {
+    const f = $('run-form'), kmv = parseKm(f.elements.km.value), sec = formSecs(f), sp = f.elements.sport.value;
+    $('rf-pace').textContent = kmv && sec ? (RUN.includes(sp) || sp === 'Walk' || sp === 'Hike' ? `페이스 ${pace(sec / kmv)}` : `평균 ${f1(kmv / (sec / 3600))}km/h`) : '';
+  }
+  function openForm(x) {
+    const f = $('run-form'); if (!f) return;
+    f.reset(); editId = x?.id || ''; $('rf-err').textContent = '';
+    $('rf-title').textContent = x ? '기록 수정' : '기록 추가';
+    $('rf-del').hidden = !x;
+    const E = f.elements;
+    E.owner.value = x?.owner || x?.by || who || 'justin';
+    E.date.value = x?.date || P.ymd(new Date());
+    E.start.value = x?.start || ''; E.sport.value = x?.sport || 'Run';
+    E.km.value = x?.dist ? String(Math.round(x.dist / 10) / 100) : '';
+    const t = x?.moving || 0; E.h.value = t ? Math.floor(t / 3600) || '' : ''; E.m.value = t ? Math.floor(t % 3600 / 60) : ''; E.s.value = t ? t % 60 : '';
+    E.name.value = x?.name || ''; E.place.value = x?.place || ''; E.hr.value = x?.hr || ''; E.elev.value = x?.elev ?? ''; E.url.value = x?.url || ''; E.memo.value = x?.memo || '';
+    const all = [...(P.S.runlog || []), ...(P.S.runs || [])].map(r => r.place).filter(Boolean);
+    $('rf-places').innerHTML = [...new Set(all)].slice(0, 30).map(p => `<option value="${esc(p)}">`).join('');
+    showPace();
+    $('run-dlg').showModal();
+    if (!x) E.km.focus();
+  }
+  let formBound = false;
+  function bindForm() {
+    const f = $('run-form'); if (!f || formBound) return; formBound = true;
+    f.addEventListener('input', showPace);
+    $('rf-cancel').onclick = () => $('run-dlg').close();
+    $('rf-del').onclick = () => {
+      if (!editId || !confirm('이 기록을 지울까요?')) return;
+      P.remove('runlog', editId); $('run-dlg').close(); P.render();
+    };
+    f.addEventListener('submit', ev => {
+      ev.preventDefault();
+      const E = f.elements, kmv = parseKm(E.km.value), sec = formSecs(f), err = $('rf-err');
+      if (!E.date.value) { err.textContent = '날짜를 골라 주세요.'; return; }
+      if (!kmv) { err.textContent = '거리를 km로 넣어 주세요. 예: 5.02'; E.km.focus(); return; }
+      if (!sec) { err.textContent = '운동한 시간을 넣어 주세요.'; E.m.focus(); return; }
+      const url = E.url.value.trim();
+      if (url && !okUrl(url)) { err.textContent = 'Strava 링크는 https:// 로 시작하는 주소만 넣을 수 있어요.'; E.url.focus(); return; }
+      const old = (P.S.runlog || []).find(x => x.id === editId);
+      const num = v => { const n = parseInt(v, 10); return n > 0 ? n : null; };
+      const sp = E.sport.value;
+      const doc = { id: editId || 'm-' + P.uid(), owner: E.owner.value === 'heeju' ? 'heeju' : 'justin', name: E.name.value.trim() || (SPORT[sp] || '운동'), sport: sp, date: E.date.value, start: E.start.value || '',
+        dist: Math.round(kmv * 1000), moving: sec, elapsed: sec, elev: E.elev.value === '' ? null : Math.max(0, parseInt(E.elev.value, 10) || 0),
+        hr: num(E.hr.value), maxhr: old?.maxhr ?? null, cad: old?.cad ?? null, place: E.place.value.trim(), best: {}, url, memo: E.memo.value.trim(),
+        by: old?.by || P.me() || '', at: old?.at || Date.now() };
+      P.save('runlog', doc);
+      who = doc.owner; $('run-dlg').close(); P.render();
+    });
+  }
+
+  return { cols, render, goalStats, openForm };
 })();

@@ -1,7 +1,8 @@
 name: Strava sync
 on:
-  schedule:
-    - cron: '17 */3 * * *'
+  # Strava 구독 후 연결하면 아래 두 줄의 # 을 지워서 3시간마다 자동 실행을 켜세요.
+  # schedule:
+  #   - cron: '17 */3 * * *'
   workflow_dispatch:
     inputs:
       code:

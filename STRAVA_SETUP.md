@@ -43,7 +43,7 @@ Firebase 콘솔 → Firestore → **규칙**에 이 저장소의 `firestore.rule
 (앱에서는 기록을 읽기만 하고, Strava 연결 토큰은 앱에서 못 보게 막는 규칙이에요.)
 
 ## 참고
-- 이후엔 할 일 없음: 3시간마다 자동으로 새 기록이 들어옵니다. 바로 받고 싶으면 4-4처럼 code 없이 **Run workflow**.
+- 연결이 끝나면 `.github/workflows/strava-sync.yml`의 schedule 두 줄 앞 `#`을 지워야 3시간마다 자동으로 들어와요 (Claude에게 부탁해도 돼요). 바로 받고 싶으면 4-4처럼 code 없이 **Run workflow**.
 - 저장소에 60일 동안 변경이 없으면 GitHub이 예약 실행을 멈출 수 있어요. 그땐 Actions 화면의 **Enable workflow**를 누르면 됩니다.
 - Strava에서 기록을 지우거나 이름을 바꿔도 플래너에는 바로 반영되지 않아요.
 - 실행 기록(로그)은 공개 저장소라 누구나 볼 수 있지만, 개수만 찍히고 기록 내용·위치는 나오지 않아요.
