@@ -40,30 +40,11 @@ window.Run = (() => {
     return out;
   }
 
-  function weekly(runs, today, n = 4) {
-    const out = [];
-    let [s] = range('week', today);
-    for (let i = 0; i < n; i++) {
-      const e = ymdOf(new Date(new Date(s + 'T12:00').getTime() + 6 * 864e5));
-      const rs = runs.filter(r => isRun(r) && r.date >= s && r.date <= e);
-      const m = rs.reduce((a, r) => a + (r.dist || 0), 0), sec = rs.reduce((a, r) => a + (r.moving || 0), 0);
-      out.push({ start: s, km: km(m), pace: paceOf(sec, m), n: rs.length });
-      s = ymdOf(new Date(new Date(s + 'T12:00').getTime() - 7 * 864e5));
-    }
-    return out;
-  }
-
   function bests(runs) {
     const b = {};
     for (const r of runs) for (const [k, v] of Object.entries(r.best || {})) if (v && (!b[k] || v < b[k].t)) b[k] = { t: v, date: r.date };
     const long = runs.filter(isRun).reduce((a, r) => (!a || r.dist > a.dist ? r : a), null);
     return { b, long };
-  }
-
-  function places(runs) {
-    const m = {};
-    for (const r of runs.filter(isRun)) { const k = r.place || '알 수 없음'; (m[k] ||= { name: k, n: 0, d: 0 }).n++; m[k].d += r.dist || 0; }
-    return Object.values(m).sort((a, b) => b.n - a.n || b.d - a.d).slice(0, 6);
   }
 
   // 직접 넣은 기록: 거리가 5K/10K/하프 근처(0~4% 더 김)면 그 페이스로 환산한 시간을 최고 기록 후보로
@@ -79,18 +60,6 @@ window.Run = (() => {
   const goalsOf = p => { const c = P.S.runcfg || []; return c.find(x => x.id === 'goals-' + p) || (p === 'justin' && c.find(x => x.id === 'goals')) || {}; };
   const dlabel = s => (P.label ? P.label(s) : s);
 
-  function goalCard([per, name], g) {
-    const pct = g.goal ? Math.min(100, Math.round(g.km / g.goal * 100)) : 0;
-    const sub = !g.goal ? '<button class="ghost rgset" data-rgedit>목표 정하기</button>'
-      : g.done ? '<b class="rdone">목표 달성 🎉</b>'
-        : `<b>${f1(g.left)}km 남음</b><small>남은 ${g.daysLeft}일 · 하루 ${f1(g.perDay)}km</small>`;
-    return `<div class="card rgoal"><h3>${name}</h3>
-      <p class="rbig"><b>${f1(g.km)}</b>${g.goal ? ` / ${f1(g.goal)}` : ''} km</p>
-      ${g.goal ? `<div class="bar" role="progressbar" aria-label="${name} 목표 진행" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>` : ''}
-      <p class="rsub">${sub}</p>
-      <p class="rmeta">${g.n}회 · 평균 ${pace(g.pace)}</p></div>`;
-  }
-
   function goalForm(goals) {
     const v = k => (goals?.[k] ? +goals[k] : '');
     return `<form class="card rgform" data-rgform><h3>목표 거리 (km)</h3>
@@ -98,17 +67,217 @@ window.Run = (() => {
       <div class="rgact"><button class="btn">저장</button><button type="button" class="ghost" data-rgcancel>취소</button></div></form>`;
   }
 
-  function runRow(r) {
-    const p = paceOf(r.moving, r.dist), sp = SPORT[r.sport] || r.sport || '운동';
-    const extra = [r.elev != null && `오르막 ${r.elev}m`, r.hr && `평균 심박 ${r.hr}`, r.maxhr && `최고 ${r.maxhr}`, r.cad && `케이던스 ${r.cad}spm`,
-      r.elapsed && r.elapsed !== r.moving && `전체 시간 ${dur(r.elapsed)}`, ...Object.entries(r.best || {}).map(([k, v]) => `${k === 'Half' ? '하프' : k} ${dur(v)}`)].filter(Boolean);
-    return `<details class="rrow"><summary>
-      <span class="rdate">${esc(dlabel(r.date))}${r.start ? ` <small>${esc(r.start)}</small>` : ''}</span>
-      <span class="rname">${esc(r.name || sp)}${isRun(r) ? '' : ` <small class="wpart">${esc(sp)}</small>`}</span>
-      <span class="rnum"><b>${f1(km(r.dist))}km</b> · ${dur(r.moving)} · ${isRun(r) || !r.moving ? pace(p) : f1(km(r.dist) / (r.moving / 3600)) + 'km/h'}</span>
-      <span class="rplace">${esc(r.place || '')}</span></summary>
-      <div class="rmore">${extra.length ? `<p>${extra.map(esc).join(' · ')}</p>` : ''}${r.memo ? `<p class="rmemo">${esc(r.memo)}</p>` : ''}
-        <div class="rgact">${okUrl(r.url) ? `<a href="${esc(okUrl(r.url))}" target="_blank" rel="noopener">Strava에서 보기 ↗</a>` : ''}${r.manual ? `<button type="button" class="ghost" data-redit="${esc(r.id)}">수정</button>` : ''}</div></div></details>`;
+  /* ---- 대시보드 (가계부 대시보드 형식): 기간 1M/6M/12M · 비교 · 요약 카드 · 그래프 ---- */
+  let period = 6, compare = true, showAll = false, indPrev = null, cur = null, ro = null;
+  const addDays = (s, n) => ymdOf(new Date(new Date(s + 'T12:00').getTime() + n * 864e5));
+  const ymAdd = (ym, n) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 1 + n, 1, 12); return d.getFullYear() + '-' + two(d.getMonth() + 1); };
+  const monthEnd = ym => { const [y, m] = ym.split('-').map(Number); return ym + '-' + two(new Date(y, m, 0, 12).getDate()); };
+  const sumR = (runs, s, e) => { let m = 0, sec = 0, n = 0; for (const r of runs) if (isRun(r) && r.date >= s && r.date <= e) { m += r.dist || 0; sec += r.moving || 0; n++; } return { km: km(m), pace: paceOf(sec, m), n }; };
+
+  // 1M = 최근 30일(하루 단위, 비교 = 그 전 30일). 6M/12M = 달 단위(비교 = 1년 전 같은 달, 이번 달은 같은 날까지)
+  function buckets(per, today) {
+    const out = [];
+    if (per === 1) for (let i = 29; i >= 0; i--) { const d = addDays(today, -i); out.push({ s: d, e: d, lab: `${+d.slice(5, 7)}/${+d.slice(8)}`, full: dlabel(d), cs: addDays(d, -30), ce: addDays(d, -30) }); }
+    else {
+      const ym0 = today.slice(0, 7);
+      for (let i = per - 1; i >= 0; i--) {
+        const ym = ymAdd(ym0, -i), py = ymAdd(ym, -12), last = i === 0;
+        out.push({ s: ym + '-01', e: last ? today : monthEnd(ym), lab: `${+ym.slice(5)}월`, full: `${ym.slice(0, 4)}년 ${+ym.slice(5)}월${last ? ' (오늘까지)' : ''}`,
+          cs: py + '-01', ce: last ? (py + today.slice(7) > monthEnd(py) ? monthEnd(py) : py + today.slice(7)) : monthEnd(py) });
+      }
+    }
+    return out;
+  }
+
+  function stats(runs, today) {
+    const first = runs.reduce((a, r) => (isRun(r) && (!a || r.date < a) ? r.date : a), '');
+    const bs = buckets(period, today).map(b => ({ ...b, ...sumR(runs, b.s, b.e), c: sumR(runs, b.cs, b.ce), cok: !!first && b.ce >= first }));
+    const pr = runs.filter(r => isRun(r) && r.date >= bs[0].s && r.date <= today);
+    const tot = sumR(runs, bs[0].s, today), ctot = { km: bs.reduce((a, b) => a + b.c.km, 0), n: bs.reduce((a, b) => a + b.c.n, 0) };
+    const cm = runs.filter(r => isRun(r) && bs.some(b => r.date >= b.cs && r.date <= b.ce));
+    const cpace = paceOf(cm.reduce((a, r) => a + r.moving, 0), cm.reduce((a, r) => a + r.dist, 0));
+    // 이번 달(오늘까지) vs 지난달 같은 날까지
+    const ym = today.slice(0, 7), lm = ymAdd(ym, -1), lmEnd = lm + today.slice(7) > monthEnd(lm) ? monthEnd(lm) : lm + today.slice(7);
+    const mon = sumR(runs, ym + '-01', today), lmon = sumR(runs, lm + '-01', lmEnd);
+    const months = []; for (let i = 11; i >= 0; i--) { const x = ymAdd(ym, -i); months.push({ lab: `${+x.slice(5)}월`, ...sumR(runs, x + '-01', i ? monthEnd(x) : today) }); }
+    const dow = [0, 1, 2, 3, 4, 5, 6].map(i => ({ lab: '월화수목금토일'[i], km: 0, n: 0 }));
+    for (const r of pr) { const d = (new Date(r.date + 'T12:00').getDay() + 6) % 7; dow[d].km += km(r.dist); dow[d].n++; }
+    const pl = {}; for (const r of pr) { const k = r.place || '장소 없음'; (pl[k] ||= { name: k, km: 0, n: 0 }).km += km(r.dist); pl[k].n++; }
+    let places = Object.values(pl).sort((a, b) => b.km - a.km);
+    if (places.length > 6) { const rest = places.slice(5); places = [...places.slice(0, 5), { name: '기타', km: rest.reduce((a, x) => a + x.km, 0), n: rest.reduce((a, x) => a + x.n, 0) }]; }
+    const pts = pr.slice().sort((a, b) => (a.date + (a.start || '')).localeCompare(b.date + (b.start || ''))).map(r => ({ date: r.date, name: r.name, p: paceOf(r.moving, r.dist), km: km(r.dist) })).filter(x => x.p);
+    pts.forEach((x, i) => { const w = pts.slice(Math.max(0, i - 4), i + 1); x.avg = w.reduce((a, y) => a + y.p, 0) / w.length; });
+    return { bs, tot, ctot, cpace, mon, lmon, months, dow, places, pts, start: bs[0].s };
+  }
+
+  const PNAME = { 1: '최근 30일', 6: '최근 6개월', 12: '최근 12개월' };
+  // vs: '지난달 같은 날' 처럼 비교 대상 이름
+  function delta(v, good, unit, vs) {
+    if (v == null || !isFinite(v)) return `${vs} 기록이 없어 비교할 수 없어요`;
+    if (Math.abs(v) < 0.05) return `<span class="rdelta">변화 없음</span> ${vs} 대비`;
+    const up = v > 0, ok = up === good;
+    return `<span class="rdelta ${ok ? 'good' : 'bad'}">${up ? '▲' : '▼'} ${unit(Math.abs(v))}</span> ${vs} 대비`;
+  }
+  function spark(vals, curIdx) {
+    const w = 120, h = 28, n = vals.length, mx = Math.max(...vals, 0.0001), bw = Math.min(8, w / n - 2);
+    return `<svg class="rspark" viewBox="0 0 ${w} ${h}" aria-hidden="true">${vals.map((v, i) => { const bh = v ? Math.max(2, v / mx * (h - 2)) : 0, x = i * (w / n) + (w / n - bw) / 2;
+      return bh ? `<path class="${i === curIdx ? 'sc' : 'so'}" d="${barPath(x, h - bh, bw, bh, 2)}"/>` : ''; }).join('')}</svg>`;
+  }
+  function barPath(x, y, w, h, r) { r = Math.min(r, w / 2, h); return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`; }
+
+  function kpis(g, st) {
+    const wk = g.week, yr = g.year, pct = wk.goal ? Math.min(100, Math.round(wk.km / wk.goal * 100)) : 0;
+    const monDelta = st.lmon.n || st.mon.n ? st.mon.km - st.lmon.km : null;
+    const perDelta = compare && st.bs.every(b => b.cok) && st.ctot.n ? st.tot.km - st.ctot.km : null;
+    const paceDelta = compare && st.bs.every(b => b.cok) && st.cpace && st.tot.pace ? st.tot.pace - st.cpace : null;
+    const avgTxt = period === 1 ? `주 평균 ${f1(st.tot.km / 30 * 7)}km` : `월 평균 ${f1(st.tot.km / period)}km`;
+    const mg = g.month.goal ? `<div class="bar"><i style="width:${Math.min(100, Math.round(g.month.km / g.month.goal * 100))}%"></i></div><div class="rksub">목표 ${f1(g.month.goal)}km · ${g.month.done ? '달성 🎉' : f1(g.month.left) + 'km 남음'}</div>` : '';
+    return `<div class="rkpis">
+      <div class="card rk"><div class="rklab">이번 주 목표</div>
+        <div class="rkval">${f1(wk.km)}<small>${wk.goal ? ' / ' + f1(wk.goal) : ''} km</small></div>
+        ${wk.goal ? `<div class="bar" role="progressbar" aria-label="이번 주 목표 진행" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+          <div class="rksub">${wk.done ? '<b class="rdone">목표 달성 🎉</b>' : `<b>${f1(wk.left)}km 남음</b> · 하루 ${f1(wk.perDay)}km`}</div>` : '<button class="ghost rgset" data-rgedit>목표 정하기</button>'}
+        <div class="rksub">올해 ${f1(yr.km)}${yr.goal ? ' / ' + f1(yr.goal) : ''}km</div></div>
+      <div class="card rk"><div class="rklab">이번 달 거리</div>
+        <div class="rkval">${f1(st.mon.km)}<small> km</small></div>
+        <div class="rksub">${delta(monDelta, true, v => f1(v) + 'km', '지난달 같은 날')}</div>${mg}
+        ${spark(st.months.map(m => m.km), 11)}</div>
+      <div class="card rk"><div class="rklab">거리 · ${PNAME[period]}</div>
+        <div class="rkval">${f1(st.tot.km)}<small> km</small></div>
+        <div class="rksub">${st.tot.n}회 · ${avgTxt}</div>
+        <div class="rksub">${compare ? delta(perDelta, true, v => f1(v) + 'km', period === 1 ? '그 전 30일' : '1년 전 같은 기간') : ''}</div>
+        ${spark(st.bs.map(b => b.km), st.bs.length - 1)}</div>
+      <div class="card rk"><div class="rklab">평균 페이스 · ${PNAME[period]}</div>
+        <div class="rkval">${st.tot.pace ? pace(st.tot.pace).replace('/km', '') : '—'}<small>${st.tot.pace ? ' /km' : ''}</small></div>
+        <div class="rksub">${compare ? delta(paceDelta, false, v => Math.round(v) + '초', period === 1 ? '그 전 30일' : '1년 전') : '빠를수록 좋아요'}</div>
+        ${spark(st.bs.map(b => (b.pace ? 1 / b.pace : 0)), st.bs.length - 1)}</div></div>`;
+  }
+
+  const tbl = (head, rows) => `<details class="rtv"><summary>표로 보기</summary><div class="rtw"><table class="wtable"><thead><tr>${head.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+
+  function dashboard(runs, g, today) {
+    const st = cur = stats(runs, today);
+    const has = st.pts.length > 0;
+    const maxPl = Math.max(0.0001, ...st.places.map(x => x.km));
+    const recent = (filter === 'run' ? runs.filter(isRun) : runs).slice(0, showAll ? undefined : 8);
+    const nAll = (filter === 'run' ? runs.filter(isRun) : runs).length;
+    const { b: best, long } = bests(runs);
+    return `<div class="rctrl"><div class="rseg" role="group" aria-label="기간"><span class="rind" aria-hidden="true"></span>${[1, 6, 12].map(p => `<button type="button" data-rper="${p}" aria-pressed="${period === p}">${p}M</button>`).join('')}</div>
+      <button type="button" class="rtog" data-rcmp aria-pressed="${compare}"><i></i>비교</button></div>
+      ${kpis(g, st)}
+      <div class="rdash"><div class="rcol">
+        <section class="card rcard"><h3>거리 추이<span class="rleg"><span><i class="lb"></i>${period === 1 ? '하루' : '한 달'} 거리</span>${compare ? `<span><i class="lc"></i>${period === 1 ? '그 전 30일' : '1년 전'}</span>` : ''}</span></h3>
+          <div class="rchart" data-chart="dist"></div>
+          ${tbl(['기간', '거리', '횟수', ...(compare ? ['비교'] : [])], st.bs.map(b => [b.full, f1(b.km) + 'km', b.n + '회', ...(compare ? [f1(b.c.km) + 'km'] : [])]))}</section>
+        <section class="card rcard"><h3>페이스 추이<span class="rleg"><span><i class="ld"></i>기록</span><span><i class="la"></i>최근 5회 평균</span></span></h3>
+          <p class="rnote">위로 갈수록 빨라요 · 그래프를 누르면 숫자가 보여요</p>
+          ${has ? '<div class="rchart" data-chart="pace"></div>' : '<p class="empty">이 기간에 러닝 기록이 없어요</p>'}
+          ${has ? tbl(['날짜', '기록', '거리', '페이스', '최근 5회 평균'], st.pts.map(x => [dlabel(x.date), x.name || '', f1(x.km) + 'km', pace(x.p), pace(x.avg)])) : ''}</section>
+        <section class="card rcard"><h3>최근 기록<span class="filters rsm"><button data-rfilter="run" aria-pressed="${filter === 'run'}">러닝</button><button data-rfilter="all" aria-pressed="${filter === 'all'}">전체</button></span></h3>
+          ${recent.length ? `<div class="rtw"><table class="rtbl"><thead><tr><th>날짜</th><th>기록</th><th class="num">거리</th><th class="num hide-s">시간</th><th class="num">페이스</th><th class="hide-s">장소</th></tr></thead><tbody>
+          ${recent.map(r => { const sp = SPORT[r.sport] || r.sport || '운동', act = r.manual ? 'data-redit' : okUrl(r.url) ? 'data-rurl' : '';
+            return `<tr ${act ? `${act}="${esc(act === 'data-rurl' ? okUrl(r.url) : r.id)}" tabindex="0"` : ''}><td>${esc(+r.date.slice(5, 7) + '/' + +r.date.slice(8))}</td><td><b>${esc(r.name || sp)}</b>${isRun(r) ? '' : ` <small class="wpart">${esc(sp)}</small>`}${r.memo ? `<small class="rmemo2">${esc(r.memo)}</small>` : ''}</td>
+              <td class="num">${f1(km(r.dist))}km</td><td class="num hide-s">${dur(r.moving)}</td><td class="num">${isRun(r) || !r.moving ? pace(paceOf(r.moving, r.dist)).replace('/km', '') : f1(km(r.dist) / (r.moving / 3600)) + 'km/h'}</td><td class="hide-s">${esc(r.place || '')}</td></tr>`; }).join('')}
+          </tbody></table></div>${nAll > 8 ? `<button class="ghost rmorebtn" data-rall>${showAll ? '접기' : `전체 보기 (${nAll})`}</button>` : ''}<p class="rnote">줄을 누르면 수정할 수 있어요</p>` : '<p class="empty">기록이 없어요</p>'}</section>
+      </div><div class="rcol">
+        <section class="card rcard"><h3>장소별 · ${PNAME[period]}</h3>
+          ${st.places.length ? st.places.map(x => `<div class="rplr" title="${esc(x.name)}: ${f1(x.km)}km · ${x.n}회 · ${Math.round(x.km / (st.tot.km || 1) * 100)}%"><span class="rpln">${esc(x.name)}</span><span class="rplt"><i style="width:${Math.max(2, x.km / maxPl * 100)}%"></i></span><b>${f1(x.km)}km</b></div>`).join('')
+            + tbl(['장소', '거리', '횟수', '비율'], st.places.map(x => [x.name, f1(x.km) + 'km', x.n + '회', Math.round(x.km / (st.tot.km || 1) * 100) + '%'])) : '<p class="empty">이 기간에 러닝 기록이 없어요</p>'}</section>
+        <section class="card rcard"><h3>요일별 · ${PNAME[period]}</h3>
+          ${has ? '<div class="rchart short" data-chart="dow"></div>' + tbl(['요일', '거리', '횟수'], st.dow.map(d => [d.lab, f1(d.km) + 'km', d.n + '회'])) : '<p class="empty">이 기간에 러닝 기록이 없어요</p>'}</section>
+        <section class="card rcard"><h3>최고 기록 · 전체</h3><div class="rbest">
+          ${[['5K', '5K'], ['10K', '10K'], ['Half', '하프']].map(([k, n]) => `<div><small>${n}</small><b>${best[k] ? dur(best[k].t) : '—'}</b>${best[k] ? `<small>${esc(dlabel(best[k].date))}</small>` : ''}</div>`).join('')}
+          <div><small>최장 거리</small><b>${long ? f1(km(long.dist)) + 'km' : '—'}</b>${long ? `<small>${esc(dlabel(long.date))}</small>` : ''}</div></div></section>
+      </div></div><div class="rtip" role="status" hidden></div>`;
+  }
+
+  /* ---- 그래프 그리기: 실제 너비로 SVG를 만들고, 누르거나 가리키면 툴팁 ---- */
+  const NS = 'http://www.w3.org/2000/svg';
+  function niceMax(v) { if (v <= 0) return 1; const e = Math.pow(10, Math.floor(Math.log10(v))), f = v / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e; }
+  const tickTxt = v => (Math.round(v * 10) / 10).toLocaleString('en-US');
+  function drawCharts() {
+    if (!root || !cur) return;
+    root.querySelectorAll('[data-chart]').forEach(el => {
+      const w = el.clientWidth; if (!w) return;
+      const kind = el.dataset.chart, narrow = w < 420;
+      const H = kind === 'dow' ? 170 : narrow ? 190 : 230;
+      el.innerHTML = { dist: distSvg, pace: paceSvg, dow: dowSvg }[kind](w, H, narrow);
+      el.__hits = el.querySelectorAll('[data-i]');
+    });
+  }
+  function axisY(w, H, M, max, fmt) {
+    let s = ''; for (let i = 0; i <= 4; i++) { const v = max * i / 4, y = H - M.b - (H - M.t - M.b) * i / 4;
+      s += `<line class="cg" x1="${M.l}" x2="${w - M.r}" y1="${y}" y2="${y}"/><text class="ct" x="${M.l - 6}" y="${y + 4}" text-anchor="end">${fmt(v)}</text>`; }
+    return s;
+  }
+  function distSvg(w, H, narrow) {
+    const bs = cur.bs, n = bs.length, M = { l: 34, r: 8, t: 14, b: 22 };
+    const max = niceMax(Math.max(...bs.map(b => b.km), ...(compare ? bs.map(b => b.c.km) : []), 1));
+    const band = (w - M.l - M.r) / n, bw = Math.max(3, Math.min(24, band - 2)), Y = v => H - M.b - (H - M.t - M.b) * v / max;
+    const every = Math.ceil(n / Math.max(1, Math.floor((w - M.l) / (narrow ? 34 : 44))));
+    let s = `<svg width="${w}" height="${H}" role="img" aria-label="거리 추이 그래프">` + axisY(w, H, M, max, tickTxt);
+    let top = bs.reduce((a, b, i) => (b.km > bs[a].km ? i : a), 0);
+    bs.forEach((b, i) => { const x = M.l + i * band + (band - bw) / 2; if (b.km > 0) s += `<path class="cb" d="${barPath(x, Y(b.km), bw, H - M.b - Y(b.km), 4)}"/>`;
+      if (i % every === (n - 1) % every) s += `<text class="ct" x="${M.l + i * band + band / 2}" y="${H - 6}" text-anchor="middle">${b.lab}</text>`; });
+    if (bs[top].km > 0) s += `<text class="cv" x="${M.l + top * band + band / 2}" y="${Y(bs[top].km) - 4}" text-anchor="middle">${f1(bs[top].km)}</text>`;
+    // 비교선: 첫 기록 이전 구간은 그리지 않음 (0km로 오해하지 않게)
+    if (compare) { const segs = [[]]; bs.forEach((b, i) => { if (b.cok) segs[segs.length - 1].push(`${M.l + i * band + band / 2},${Y(b.c.km)}`); else if (segs[segs.length - 1].length) segs.push([]); });
+      for (const sg of segs) if (sg.length > 1) s += `<polyline class="cc" points="${sg.join(' ')}"/>`; else if (sg.length === 1) { const [x, y] = sg[0].split(','); s += `<line class="cc" x1="${+x - 6}" x2="${+x + 6}" y1="${y}" y2="${y}"/>`; } }
+    s += `<line class="cx" x1="0" x2="0" y1="${M.t}" y2="${H - M.b}"/>`;
+    bs.forEach((b, i) => { s += `<rect class="ch" data-i="${i}" x="${M.l + i * band}" y="${M.t}" width="${band}" height="${H - M.t - M.b}"/>`; });
+    return s + '</svg>';
+  }
+  function paceSvg(w, H, narrow) {
+    const pts = cur.pts, M = { l: 40, r: 10, t: 12, b: 22 };
+    const ps = pts.flatMap(x => [x.p, x.avg]), lo = Math.floor((Math.min(...ps) - 10) / 15) * 15, hi = Math.ceil((Math.max(...ps) + 10) / 15) * 15;
+    const d0 = cur.start, span = Math.max(1, dayN(d0, P.ymd(new Date())));
+    const X = d => M.l + (w - M.l - M.r) * dayN(d0, d) / span, Y = p => M.t + (H - M.t - M.b) * (p - lo) / (hi - lo); // 빠를수록(작을수록) 위
+    let s = `<svg width="${w}" height="${H}" role="img" aria-label="페이스 추이 그래프">`;
+    for (let i = 0; i <= 4; i++) { const p = lo + (hi - lo) * i / 4, y = Y(p); s += `<line class="cg" x1="${M.l}" x2="${w - M.r}" y1="${y}" y2="${y}"/><text class="ct" x="${M.l - 6}" y="${y + 4}" text-anchor="end">${pace(p).replace('/km', '')}</text>`; }
+    const nl = narrow ? 3 : 5; for (let i = 0; i <= nl; i++) { const d = addDays(d0, Math.round(span * i / nl)); s += `<text class="ct" x="${X(d)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === nl ? 'end' : 'middle'}">${+d.slice(5, 7)}/${+d.slice(8)}</text>`; }
+    if (pts.length > 1) s += `<polyline class="ca" points="${pts.map(x => `${X(x.date)},${Y(x.avg)}`).join(' ')}"/>`;
+    pts.forEach((x, i) => { s += `<circle class="cd" cx="${X(x.date)}" cy="${Y(x.p)}" r="4.5"/><circle class="ch" data-i="${i}" cx="${X(x.date)}" cy="${Y(x.p)}" r="14"/>`; });
+    return s + '</svg>';
+  }
+  function dowSvg(w, H) {
+    const d = cur.dow, M = { l: 30, r: 6, t: 16, b: 22 }, max = niceMax(Math.max(...d.map(x => x.km), 1));
+    const band = (w - M.l - M.r) / 7, bw = Math.min(24, band - 2), Y = v => H - M.b - (H - M.t - M.b) * v / max;
+    const top = d.reduce((a, x, i) => (x.km > d[a].km ? i : a), 0);
+    let s = `<svg width="${w}" height="${H}" role="img" aria-label="요일별 거리 그래프">` + axisY(w, H, M, max, tickTxt);
+    d.forEach((x, i) => { const bx = M.l + i * band + (band - bw) / 2; if (x.km > 0) s += `<path class="cb" d="${barPath(bx, Y(x.km), bw, H - M.b - Y(x.km), 4)}"/>`;
+      s += `<text class="ct" x="${M.l + i * band + band / 2}" y="${H - 6}" text-anchor="middle">${x.lab}</text><rect class="ch" data-i="${i}" x="${M.l + i * band}" y="${M.t}" width="${band}" height="${H - M.t - M.b}"/>`; });
+    if (d[top].km > 0) s += `<text class="cv" x="${M.l + top * band + band / 2}" y="${Y(d[top].km) - 4}" text-anchor="middle">${f1(d[top].km)}</text>`;
+    return s + '</svg>';
+  }
+  // 툴팁: 값이 먼저, 이름은 뒤 (textContent로만 넣음)
+  function tipRows(kind, i) {
+    if (kind === 'dist') { const b = cur.bs[i]; return [b.full, [f1(b.km) + 'km', `${b.n}회`, 'lb'], ...(compare ? [[b.cok ? f1(b.c.km) + 'km' : '기록 없음', period === 1 ? '그 전 30일' : '1년 전', 'lc']] : [])]; }
+    if (kind === 'pace') { const x = cur.pts[i]; return [dlabel(x.date) + (x.name ? ' · ' + x.name : ''), [pace(x.p), f1(x.km) + 'km', 'ld'], [pace(x.avg), '최근 5회 평균', 'la']]; }
+    const d = cur.dow[i]; return [d.lab + '요일', [f1(d.km) + 'km', `${d.n}회`, 'lb']];
+  }
+  function showTip(el, hit, ev) {
+    const tip = root.querySelector('.rtip'); if (!tip) return;
+    const kind = el.dataset.chart, i = +hit.dataset.i, [title, ...rows] = tipRows(kind, i);
+    tip.textContent = '';
+    const t = document.createElement('div'); t.className = 'rtt'; t.textContent = title; tip.append(t);
+    for (const [v, lab, key] of rows) { const r = document.createElement('div'); r.className = 'rtr'; const k = document.createElement('i'); k.className = key; const b = document.createElement('b'); b.textContent = v; const sm = document.createElement('span'); sm.textContent = lab; r.append(k, b, sm); tip.append(r); }
+    tip.hidden = false;
+    const rb = root.getBoundingClientRect(), hb = hit.getBoundingClientRect(), tw = tip.offsetWidth;
+    let x = hb.left + hb.width / 2 - rb.left - tw / 2; x = Math.max(4, Math.min(x, rb.width - tw - 4));
+    tip.style.left = x + 'px'; tip.style.top = (hb.top - rb.top - tip.offsetHeight - 8 + (kind === 'pace' ? 0 : 0)) + 'px';
+    const cx = el.querySelector('.cx'); if (cx && kind === 'dist') { const mx = +hit.getAttribute('x') + +hit.getAttribute('width') / 2; cx.setAttribute('x1', mx); cx.setAttribute('x2', mx); cx.classList.add('show'); }
+    el.querySelectorAll('.on').forEach(n => n.classList.remove('on')); hit.classList.add('on');
+  }
+  function hideTip() { const tip = root?.querySelector('.rtip'); if (tip) tip.hidden = true; root?.querySelectorAll('.cx').forEach(c => c.classList.remove('show')); }
+
+  function placeInd(anim) {
+    const seg = root.querySelector('.rseg'), ind = seg?.querySelector('.rind'), on = seg?.querySelector('[aria-pressed=true]');
+    if (!on) return;
+    const to = { x: on.offsetLeft, w: on.offsetWidth };
+    ind.classList.remove('anim');
+    if (anim && indPrev) { ind.style.transform = `translateX(${indPrev.x}px)`; ind.style.width = indPrev.w + 'px'; void ind.offsetWidth; ind.classList.add('anim'); }
+    ind.style.transform = `translateX(${to.x}px)`; ind.style.width = to.w + 'px';
+    indPrev = to;
   }
 
   function render(p) {
@@ -121,34 +290,15 @@ window.Run = (() => {
     const today = P.ymd(new Date());
     const g = goalStats(runs, goals, today);
     let h = `<div class="head"><div><h2>Run</h2><p>뛰고 나서 기록을 넣으면 목표·페이스가 정리돼요</p></div>
-
       ${editing ? '' : '<button class="ghost" data-rgedit>목표 수정</button>'}<button class="btn" data-radd>+ 기록 추가</button></div>
       <div class="filters rperson" role="group" aria-label="누구 기록">${['justin', 'heeju'].map(p => `<button type="button" data-rwho="${p}" aria-pressed="${who === p}">${esc(P.NAMES[p] || p)}</button>`).join('')}</div>`;
     h += editing ? goalForm(goals) : '';
-    h += `<div class="rgoals">${PER.map(x => goalCard(x, g[x[0]])).join('')}</div>`;
-    if (!runs.length) {
-      root.innerHTML = h + '<p class="empty">아직 기록이 없어요. 오른쪽 위 "+ 기록 추가"로 첫 기록을 넣어 보세요.</p>';
-      if (!bound) bind();
-      return;
-    }
-    const wk = weekly(runs, today), { b, long } = bests(runs), pl = places(runs);
-    const maxKm = Math.max(1, ...wk.map(w => w.km));
-    h += `<div class="rcols">
-      <div class="card"><h3>최근 4주</h3>${wk.map(w => `<div class="rwk"><span>${+w.start.slice(5, 7)}/${+w.start.slice(8)}~</span>
-        <div class="rwbar"><i style="width:${Math.round(w.km / maxKm * 100)}%"></i></div><b>${f1(w.km)}km</b><small>${w.n ? pace(w.pace) : '—'}</small></div>`).join('')}</div>
-      <div class="card"><h3>최고 기록</h3><div class="rbest">
-        ${[['5K', '5K'], ['10K', '10K'], ['Half', '하프']].map(([k, n]) => `<div><small>${n}</small><b>${b[k] ? dur(b[k].t) : '—'}</b>${b[k] ? `<small>${esc(dlabel(b[k].date))}</small>` : ''}</div>`).join('')}
-        <div><small>최장 거리</small><b>${long ? f1(km(long.dist)) + 'km' : '—'}</b>${long ? `<small>${esc(dlabel(long.date))}</small>` : ''}</div></div></div>
-      <div class="card"><h3>자주 뛴 곳</h3>${pl.map(x => `<div class="rpl"><span>${esc(x.name)}</span><small>${x.n}회 · ${f1(km(x.d))}km</small></div>`).join('')}</div></div>`;
-    const list = filter === 'run' ? runs.filter(isRun) : runs;
-    const byMonth = {};
-    list.forEach(r => (byMonth[r.date.slice(0, 7)] ||= []).push(r));
-    h += `<div class="rlisthead"><h3>기록</h3><div class="filters"><button data-rfilter="run" aria-pressed="${filter === 'run'}">러닝</button><button data-rfilter="all" aria-pressed="${filter === 'all'}">전체 운동</button></div></div>`;
-    h += Object.entries(byMonth).map(([m, rs]) => {
-      const rk = rs.filter(isRun).reduce((a, r) => a + r.dist, 0);
-      return `<div class="card rmonth"><h3>${+m.slice(0, 4)}년 ${+m.slice(5)}월<small>${rs.length}회${rk ? ` · 러닝 ${f1(km(rk))}km` : ''}</small></h3>${rs.map(runRow).join('')}</div>`;
-    }).join('') || '<p class="empty">기록이 없어요</p>';
+    if (!runs.length) h += '<p class="empty">아직 기록이 없어요. 오른쪽 위 "+ 기록 추가"로 첫 기록을 넣어 보세요.</p>';
+    h += dashboard(runs, g, today);
+    const animInd = root.__per != null && root.__per !== period;
     root.innerHTML = h;
+    placeInd(animInd); root.__per = period;
+    drawCharts();
     if (!bound) bind();
   }
 
@@ -160,9 +310,24 @@ window.Run = (() => {
       if (t.closest('[data-rgcancel]')) { editing = false; P.render(); return; }
       const f = t.closest('[data-rfilter]'); if (f) { filter = f.dataset.rfilter; P.render(); return; }
       const w = t.closest('[data-rwho]'); if (w) { who = w.dataset.rwho; editing = false; P.render(); return; }
+      const pr = t.closest('[data-rper]'); if (pr) { period = +pr.dataset.rper; P.render(); return; }
+      if (t.closest('[data-rcmp]')) { compare = !compare; P.render(); return; }
+      if (t.closest('[data-rall]')) { showAll = !showAll; P.render(); return; }
       if (t.closest('[data-radd]')) { openForm(null); return; }
-      const ed = t.closest('[data-redit]'); if (ed) openForm((P.S.runlog || []).find(x => x.id === ed.dataset.redit));
+      const u = t.closest('[data-rurl]'); if (u) { window.open(u.dataset.rurl, '_blank', 'noopener'); return; }
+      const ed = t.closest('[data-redit]'); if (ed) { openForm((P.S.runlog || []).find(x => x.id === ed.dataset.redit)); return; }
+      if (!t.closest('[data-chart]')) hideTip();
     });
+    root.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.matches('tr[tabindex]')) ev.target.click(); });
+    const onPoint = ev => { const el = ev.target.closest?.('[data-chart]'); if (!el) return; const hit = ev.target.closest('[data-i]'); if (hit) showTip(el, hit, ev); };
+    root.addEventListener('pointermove', onPoint);
+    root.addEventListener('pointerdown', onPoint);
+    root.addEventListener('pointerleave', ev => { if (ev.target === root) hideTip(); });
+    root.addEventListener('pointerout', ev => { const el = ev.target.closest?.('[data-chart]'); if (el && ev.pointerType === 'mouse' && !el.contains(ev.relatedTarget)) hideTip(); });
+    // 숨겨져 있다가 보이거나 화면 크기가 바뀌면 그래프를 다시 그림
+    let lastW = 0;
+    ro = new ResizeObserver(() => { const w = root.clientWidth; if (w && w !== lastW) { lastW = w; drawCharts(); placeInd(false); } });
+    ro.observe(root);
     bindForm();
     root.addEventListener('submit', ev => {
       const f = ev.target.closest('[data-rgform]'); if (!f) return;
