@@ -67,6 +67,7 @@ async function start() {
         return {
           set: data => F.setDoc(ref, data),
           delete: () => F.deleteDoc(ref),
+          get: () => F.getDoc(ref).then(s => ({ exists: s.exists(), data: () => s.data() })),
           onSnapshot: (cb, err) => F.onSnapshot(ref, s => cb({ exists: s.exists(), data: () => s.data() }), err)
         };
       },
