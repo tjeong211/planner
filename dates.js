@@ -123,9 +123,9 @@ window.Dates = (() => {
       .catch(e => { leafP = null; throw e; });
     return leafP;
   }
-  // OpenStreetMap 기본 지도 (무료, 키 없음). 밤 테마에서는 CSS로 어둡게
+  // OpenStreetMap 지도 (무료, 키 없음). 플래너 색에 맞게 부드러운 톤, 밤 테마에서는 어둡게
   function tileFor(dark) {
-    return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: dark ? 'dm-tdark' : '', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' });
+    return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: dark ? 'dm-tdark' : 'dm-twarm', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' });
   }
   function initMap() {
     const el = $('d-map'); if (!el || map) return;
