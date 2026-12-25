@@ -5,7 +5,7 @@
    - dthumbs/{id} : { visit, data }   작은 사진(긴 쪽 400px)   ← 필요할 때만 읽음
    - dphotos/{id} : { visit, data, w, h } 큰 사진(긴 쪽 1600px, 900KB 이하) ← 사진을 크게 볼 때만 읽음
    사진은 올릴 때 이 기기에서 줄여서 저장 (원본은 폰에 그대로). 공개 저장소(코드)에는 아무것도 안 남음.
-   지도: Leaflet + OpenStreetMap 무료 지도 (탭을 처음 열 때 불러옴). 장소 검색: OpenStreetMap Nominatim (검색 버튼 누를 때만). */
+   지도: Leaflet + OpenFreeMap 벡터 지도(Apple 지도 느낌으로 다시 칠함, 안 되면 OpenStreetMap) (탭을 처음 열 때 불러옴). 장소 검색: OpenStreetMap Nominatim (검색 버튼 누를 때만). */
 window.Dates = (() => {
   const cols = ['dplaces', 'dvisits'];
   const CATS = [['food', '식당', '🍽️'], ['cafe', '카페', '☕'], ['trip', '여행', '✈️'], ['park', '공원', '🌳'], ['culture', '문화', '🎭'], ['etc', '기타', '📍']];
@@ -119,12 +119,59 @@ window.Dates = (() => {
     css(B + 'leaflet.markercluster@1.5.3/dist/MarkerCluster.css', 'sha256-YU3qCpj/P06tdPBJGPax0bm6Q1wltfwjsho5TR4+TYc=');
     leafP = js(B + 'leaflet@1.9.4/dist/leaflet.js', 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=')
       .then(() => js(B + 'leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js', 'sha256-Hk4dIpcqOSb0hZjgyvFOP+cEmDXUKKNE/tT542ZbNQg='))
+      // 깔끔한 벡터 지도 (WebGL). 못 불러오면 아래 OpenStreetMap 그림 지도로 대신함
+      .then(() => { css(B + 'maplibre-gl@4.7.1/dist/maplibre-gl.css', 'sha256-V2sIX92Uh6ZaGSFTKMHghsB85b9toJtmazgG09AI2uk=');
+        return js(B + 'maplibre-gl@4.7.1/dist/maplibre-gl.js', 'sha256-vpYzxNhw4m+zfxz+XFp3GBZnEUAD6hYgeseFDY2ordE=')
+          .then(() => js(B + '@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js', 'sha256-WezY0rMnedJPG9Jrh8iJDyfkpueFjZk70X5Nh45tJnc=')).catch(() => {}); })
       .then(() => window.L)
       .catch(e => { leafP = null; throw e; });
     return leafP;
   }
-  // OpenStreetMap 지도 (무료, 키 없음). 플래너 색에 맞게 부드러운 톤, 밤 테마에서는 어둡게
-  function tileFor(dark) {
+  // Apple 지도 느낌: OpenFreeMap(무료, 키 없음) 벡터 지도에서 선을 줄이고 색을 부드럽게
+  const PAL = {
+    light: { land: '#f4f1ea', water: '#a9d3f3', park: '#cfe6bf', wood: '#d5e9c6', sand: '#f3ecd5', road: '#ffffff', hwy: '#fde6a6', hwyCase: '#f2cf86', roadCase: '#e6e1d8', bld: '#e9e5dd', label: '#6b6b6b', halo: '#ffffff' },
+    dark: { land: '#1d2230', water: '#24405e', park: '#24362b', wood: '#26392d', sand: '#2b2b26', road: '#353c4d', hwy: '#5c5037', hwyCase: '#4a412e', roadCase: '#2a3040', bld: '#262c3a', label: '#b9c0cf', halo: '#141826' }
+  };
+  let baseStyle = null;
+  function appleize(src, C) {
+    const s = structuredClone(src);
+    const hide = /rail|hatching|one_way|tunnel_|aeroway|boundary|poi_(?!r)|landuse_(pitch|track|school|hospital|cemetery|residential)|road_area|park_outline|building-3d|highway-shield|highway-name-path|_ferry|waterway_(other|tunnel)|housenumber/;
+    s.layers = s.layers.filter(l => !hide.test(l.id));
+    for (const l of s.layers) {
+      const p = l.paint = l.paint || {}, id = l.id, mz = v => { l.minzoom = Math.max(l.minzoom || 0, v); };
+      if (id === 'background') p['background-color'] = C.land;
+      if (l.type === 'fill' && /water/.test(id)) p['fill-color'] = C.water;
+      if (l.type === 'line' && /waterway/.test(id)) p['line-color'] = C.water;
+      if (/^park$|landcover_grass/.test(id)) { p['fill-color'] = C.park; delete p['fill-outline-color']; p['fill-opacity'] = 1; }
+      if (/landcover_wood/.test(id)) p['fill-color'] = C.wood;
+      if (/sand/.test(id)) p['fill-color'] = C.sand;
+      if (/landcover_ice|landcover_wetland/.test(id)) p['fill-color'] = C.land;
+      if (/^building/.test(id) && l.type === 'fill') { p['fill-color'] = C.bld; p['fill-outline-color'] = C.bld; }
+      if (l.type === 'line' && /^(road|bridge)_/.test(id)) {
+        const hw = /motorway(?!_link)/.test(id), prim = /trunk|primary/.test(id), sec = /secondary|tertiary|link/.test(id), z = hw ? 0 : prim ? 11 : sec ? 13 : 15;
+        mz(z);
+        if (/casing/.test(id)) { p['line-color'] = hw ? C.hwyCase : C.roadCase; if (!hw) mz(z + 1); }
+        else { p['line-color'] = hw ? C.hwy : C.road; if (/path|pedestrian|service|track/.test(id)) mz(16); }
+        delete p['line-dasharray'];
+      }
+      if (l.type === 'symbol') {
+        p['text-color'] = C.label; p['text-halo-color'] = C.halo; p['text-halo-width'] = 1.4;
+        if (/road|street|highway/.test(id)) mz(13);
+        if (/label_village|label_other|label_state/.test(id)) mz(11);
+      }
+    }
+    return s;
+  }
+  function styleFor(dark) {
+    if (!baseStyle) baseStyle = fetch('https://tiles.openfreemap.org/styles/liberty').then(r => { if (!r.ok) throw 0; return r.json(); }).catch(e => { baseStyle = null; throw e; });
+    return baseStyle.then(b => appleize(b, dark ? PAL.dark : PAL.light));
+  }
+  const ATTR = '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+  // 바탕 지도 레이어. 벡터 지도가 안 되면(WebGL 없음·차단) OpenStreetMap 그림 지도
+  async function tileFor(dark) {
+    if (L.maplibreGL && window.maplibregl?.supported?.() !== false) {
+      try { return L.maplibreGL({ style: await styleFor(dark), attribution: ATTR, interactive: false }); } catch {}
+    }
     return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: dark ? 'dm-tdark' : 'dm-twarm', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' });
   }
   function initMap() {
@@ -132,13 +179,13 @@ window.Dates = (() => {
     loadLeaflet().then(l => {
       L = l; if (map || !$('d-map')) return;
       mapFail = false; $('d-mapmsg').hidden = true;
-      map = L.map('d-map', { zoomControl: true, worldCopyJump: true }).setView(LA, 10);
-      tileDark = !!P.SET.theme?.dark; tiles = tileFor(tileDark).addTo(map);
+      map = L.map('d-map', { zoomControl: true, worldCopyJump: true, maxZoom: 19, minZoom: 2 }).setView(LA, 10);
+      tileDark = !!P.SET.theme?.dark; tileFor(tileDark).then(t => { tiles = t.addTo(map); });
       cluster = L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 44, iconCreateFunction: c => L.divIcon({ html: `<div class="dm-clu">${c.getChildCount()}</div>`, className: '', iconSize: [40, 40] }) });
       map.addLayer(cluster);
       new ResizeObserver(() => { if (!map) return; map.invalidateSize(); if (!fitKey) drawPins(); }).observe($('d-map'));
       drawPins();
-    }).catch(() => { mapFail = true; const m = $('d-mapmsg'); if (m) { m.hidden = false; m.textContent = '지도를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. 앨범은 그대로 볼 수 있어요.'; } });
+    }).catch(e => { console.warn('map', e); mapFail = true; const m = $('d-mapmsg'); if (m) { m.hidden = false; m.textContent = '지도를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. 앨범은 그대로 볼 수 있어요.'; } });
   }
   function shown(p) {
     const b = been(p);
@@ -146,7 +193,7 @@ window.Dates = (() => {
   }
   function drawPins() {
     if (!map || !cluster) return;
-    if (!!P.SET.theme?.dark !== tileDark) { map.removeLayer(tiles); tileDark = !tileDark; tiles = tileFor(tileDark).addTo(map); }
+    if (tiles && !!P.SET.theme?.dark !== tileDark) { const old = tiles; tiles = null; tileDark = !tileDark; tileFor(tileDark).then(t => { map.removeLayer(old); tiles = t.addTo(map); }); }
     cluster.clearLayers();
     const list = places().filter(p => isFinite(p.lat) && isFinite(p.lng) && p.lat != null && shown(p));
     for (const p of list) {
@@ -381,8 +428,8 @@ window.Dates = (() => {
     loadLeaflet().then(l => {
       L = l; if (pickMap) { pickMap.remove(); pickMap = null; pickMk = null; }
       const c = F.loc.lat != null ? [F.loc.lat, F.loc.lng] : map ? map.getCenter() : LA;
-      pickMap = L.map(el).setView(c, F.loc.lat != null ? 15 : 11);
-      tileFor(!!P.SET.theme?.dark).addTo(pickMap);
+      pickMap = L.map(el, { maxZoom: 19 }).setView(c, F.loc.lat != null ? 15 : 11);
+      const pm = pickMap; tileFor(!!P.SET.theme?.dark).then(t => { if (pickMap === pm) t.addTo(pm); });
       if (F.loc.lat != null) pickPin(F.loc.lat, F.loc.lng);
       pickMap.on('click', e => { setLoc({ lat: e.latlng.lat, lng: e.latlng.lng, addr: '', city: '' }); reverse(e.latlng.lat, e.latlng.lng); });
       setTimeout(() => pickMap?.invalidateSize(), 50);
