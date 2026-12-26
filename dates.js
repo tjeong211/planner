@@ -10,6 +10,20 @@ window.Dates = (() => {
   const cols = ['dplaces', 'dvisits'];
   const CATS = [['food', '식당', '🍽️'], ['cafe', '카페', '☕'], ['trip', '여행', '✈️'], ['park', '공원', '🌳'], ['culture', '문화', '🎭'], ['etc', '기타', '📍']];
   const catOf = id => CATS.find(c => c[0] === id) || CATS[5];
+  // Apple 지도 느낌 핀: 종류별 색 동그라미 + 흰 아이콘 + 작은 꼬리
+  const PINC = { food: '#ff9500', cafe: '#a2845e', trip: '#007aff', park: '#34c759', culture: '#af52de', etc: '#ff2d55', wish: '#ffcc00', pick: '#ff3b30' };
+  const GLYPH = {
+    food: '<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 0-3 2-3 6s1 4 3 4v8"/>',
+    cafe: '<path d="M4 9h12v4a6 6 0 0 1-6 6 6 6 0 0 1-6-6V9ZM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5v2.5M12 3.5v2.5"/>',
+    trip: '<path class="f" d="M21 15.5 13.5 11V5a1.5 1.5 0 0 0-3 0v6L3 15.5V17l7.5-2.5V19L8 20.5V22l4-1 4 1v-1.5L13.5 19v-4.5L21 17z"/>',
+    park: '<path class="f" d="M12 2.5 6.5 10.5h3l-4 6h13l-4-6h3z"/><path d="M12 16.5V22"/>',
+    culture: '<path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4V7ZM14 7v10" stroke-dasharray="2 2"/>',
+    etc: '<path class="f" d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/>',
+    wish: '<path class="f" d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+    pick: '<circle class="f" cx="12" cy="12" r="4"/>'
+  };
+  const pinHtml = k => `<div class="dm-pin" style="--c:${PINC[k] || PINC.etc}"><svg viewBox="0 0 24 24" aria-hidden="true">${GLYPH[k] || GLYPH.etc}</svg></div>`;
+  const PIN = { iconSize: [36, 46], iconAnchor: [18, 46], popupAnchor: [0, -44] }, PHOTO = { iconSize: [50, 60], iconAnchor: [25, 60], popupAnchor: [0, -58] };
   const LA = [34.05, -118.24];
   const NOM = 'https://nominatim.openstreetmap.org/';
   let P, root, bound = false, view = 'map', show = 'all', cat = 'all';
@@ -198,8 +212,8 @@ window.Dates = (() => {
     const list = places().filter(p => isFinite(p.lat) && isFinite(p.lng) && p.lat != null && shown(p));
     for (const p of list) {
       const b = been(p), cv = b && okImg(coverOf(p.id));
-      const html = b ? `<div class="dm-pin${cv ? '' : ' noimg'}">${cv ? `<img src="${cv}" alt="">` : `<span>${catOf(p.cat)[2]}</span>`}</div>` : '<div class="dm-pin wish"><span>★</span></div>';
-      const m = L.marker([p.lat, p.lng], { icon: L.divIcon({ html, className: '', iconSize: [46, 46], iconAnchor: [23, 46], popupAnchor: [0, -42] }), title: p.name, alt: p.name, keyboard: true });
+      const html = !b ? pinHtml('wish') : cv ? `<div class="dm-photo" style="--c:${PINC[p.cat] || PINC.etc}"><img src="${cv}" alt=""></div>` : pinHtml(p.cat);
+      const m = L.marker([p.lat, p.lng], { icon: L.divIcon({ html, className: '', ...(b && cv ? PHOTO : PIN) }), title: p.name, alt: p.name, keyboard: true });
       const vs = visitsOf(p.id);
       m.bindPopup(`<div class="dm-pop"><b>${esc(p.name)}</b><small>${catOf(p.cat)[2]} ${catOf(p.cat)[1]}${b ? ` · ${vs.length}번 · 최근 ${esc(label(vs[0].date))}` : ' · 가고 싶은 곳'}</small><button type="button" class="btn sm" data-dmopen="${esc(p.id)}">열기</button></div>`);
       cluster.addLayer(m);
@@ -422,7 +436,7 @@ window.Dates = (() => {
     } catch {}
   }
   let pickMap = null, pickMk = null;
-  function pickPin(lat, lng) { if (pickMk) pickMk.setLatLng([lat, lng]); else pickMk = L.marker([lat, lng], { icon: L.divIcon({ html: '<div class="dm-pin wish"><span>📍</span></div>', className: '', iconSize: [46, 46], iconAnchor: [23, 46] }) }).addTo(pickMap); }
+  function pickPin(lat, lng) { if (pickMk) pickMk.setLatLng([lat, lng]); else pickMk = L.marker([lat, lng], { icon: L.divIcon({ html: pinHtml('pick'), className: '', ...PIN }) }).addTo(pickMap); }
   function openPickMap() {
     const el = $('dt-pickmap'); el.hidden = false;
     loadLeaflet().then(l => {

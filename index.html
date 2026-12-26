@@ -205,12 +205,14 @@ i.la{width:16px;height:2px;border-radius:1px;background:var(--acc2)}
 .dm-twarm{filter:sepia(.35) saturate(.75) brightness(1.04) contrast(.92)}
 .dm-tdark{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
 .dm-mapmsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;background:var(--card);border-radius:14px;padding:12px 16px;box-shadow:0 10px 24px -14px #0006;text-align:center;max-width:80%;font-size:14px;pointer-events:none}
-.dm-pin{width:46px;height:46px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:var(--acc2);border:3px solid var(--card);box-shadow:0 6px 14px -6px #0009;overflow:hidden;display:grid;place-items:center;font-size:20px;color:#fff}
-.dm-pin img{width:130%;height:130%;object-fit:cover;transform:rotate(45deg)}
-.dm-pin span{transform:rotate(45deg);line-height:1}
-.dm-pin.noimg{background:var(--card);border-color:var(--acc2)}
-.dm-pin.wish{background:#f3c64d;color:#5b4300}
-.dm-clu{width:40px;height:40px;border-radius:50%;background:var(--acc2);color:var(--acctx);display:grid;place-items:center;font-weight:700;border:3px solid var(--card);box-shadow:0 6px 14px -6px #0009}
+.dm-pin{position:relative;width:36px;height:36px;border-radius:50%;background:var(--c);border:2.5px solid #fff;box-shadow:0 3px 10px -2px #0006;display:grid;place-items:center}
+.dm-pin::after,.dm-photo::after{content:"";position:absolute;left:50%;top:100%;transform:translate(-50%,-1px);border:6px solid transparent;border-top:9px solid #fff;filter:drop-shadow(0 2px 1px #0003)}
+.dm-pin::before{content:"";position:absolute;left:50%;top:100%;transform:translate(-50%,-4px);border:4px solid transparent;border-top:6px solid var(--c);z-index:1}
+.dm-pin svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.dm-pin svg .f{fill:#fff;stroke:none}
+.dm-photo{position:relative;width:50px;height:50px;border-radius:13px;background:#fff;padding:3px;box-shadow:0 4px 12px -3px #0007}
+.dm-photo img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:block}
+.leaflet-marker-icon:hover .dm-pin,.leaflet-marker-icon:focus .dm-pin,.leaflet-marker-icon:hover .dm-photo{transform:scale(1.1);transition:transform .15s}
+.dm-clu{width:40px;height:40px;border-radius:50%;background:var(--acc2);color:var(--acctx);display:grid;place-items:center;font-weight:700;font-size:15px;border:2.5px solid #fff;box-shadow:0 3px 10px -2px #0006}
 .dm-pop{display:grid;gap:4px;min-width:160px;font-family:var(--f)}.dm-pop b{font-size:15px}.dm-pop small{color:#666}.dm-pop .btn{margin-top:4px}
 .leaflet-popup-content-wrapper{border-radius:14px}
 .dm-gridv{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
@@ -1014,10 +1016,10 @@ h1,h2,h3,.next b,.dd b,.wx b,.wk b,.wsum b,.fab,.pbtn,.popt,.sel>span,.mode butt
   </form>
 </dialog>
 
-<script src="wedding.js?v=202612251049"></script>
-<script src="dates.js?v=202612251049"></script>
-<script src="run.js?v=202612251049"></script>
-<script src="social.js?v=202612251049"></script>
+<script src="wedding.js?v=202612260700"></script>
+<script src="dates.js?v=202612260700"></script>
+<script src="run.js?v=202612260700"></script>
+<script src="social.js?v=202612260700"></script>
 <script>
 {
 const NAMES={justin:'Justin',heeju:'Heeju',both:'우리'};
@@ -1698,6 +1700,6 @@ window.plannerConnect=a=>{
 };
 }
 </script>
-<script type="module" src="firebase.js?v=202612251049"></script>
+<script type="module" src="firebase.js?v=202612260700"></script>
 </body>
 </html>
